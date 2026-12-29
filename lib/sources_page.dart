@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'audio.dart';
 import 'content.dart';
+import 'mushaf_pages.dart';
 import 'settings.dart';
 
 /// «المصادر والحقوق» — every source the app shows content from, with its
@@ -68,12 +69,22 @@ class SourcesPage extends StatelessWidget {
             ],
           ),
           const _Section(
+            title: 'تخطيط الصفحات',
+            rows: [
+              _Row('المصدر', MushafPages.credit),
+              _Row('الموقع', MushafPages.sourceUrl),
+            ],
+          ),
+          const _Section(
             title: 'حقوق التطبيق',
             rows: [
               _Row('التطبيق',
                   'HElkady-Mushaf — تطبيق مصحف إلكتروني. الكود والتصميم للتطبيق، ومحتوى المصادر يخصّ أصحابها كما هو موضّح أعلاه.'),
               _Row('الخصوصية',
                   'لا إعلانات، ولا جمع بيانات، ولا تتبّع. كل المحتوى يعمل بدون إنترنت ما عدا التلاوة الصوتية.'),
+              _Row('سياسة الخصوصية',
+                  'التطبيق لا يجمع بيانات ولا حسابات ولا تتبّع. النص الكامل: '
+                  'https://github.com/hossamelkady/HElkady-Mushaf/blob/main/PRIVACY.md'),
               _Row('المراجعة',
                   'يُنصح بمراجعة النص والترجمات من متخصص معتمد قبل الاعتماد عليها في النشر الرسمي.'),
             ],

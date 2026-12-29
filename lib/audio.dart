@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -57,6 +59,50 @@ class Recitation {
   static String reciterId = 'husary';
   static bool _wired = false;
 
+  /// Playback speed, 0.5x to 2x, kept across ayahs and restarts.
+  static double speed = 1.0;
+  static const speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+  /// Sleep timer: minutes left, or null when no timer is running.
+  static final ValueNotifier<int?> sleepLeft = ValueNotifier(null);
+  static DateTime? _sleepUntil;
+  static Timer? _sleepTick;
+
+  /// Pauses playback after [minutes]. Any existing timer is replaced.
+  static void startSleepTimer(int minutes) {
+    cancelSleepTimer();
+    _sleepUntil = DateTime.now().add(Duration(minutes: minutes));
+    sleepLeft.value = minutes;
+    _sleepTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final until = _sleepUntil;
+      if (until == null) return;
+      final left = until.difference(DateTime.now());
+      if (left.isNegative || left.inSeconds <= 0) {
+        cancelSleepTimer();
+        _player.pause();
+        return;
+      }
+      final mins = left.inSeconds <= 60 ? 1 : (left.inSeconds / 60).ceil();
+      if (sleepLeft.value != mins) sleepLeft.value = mins;
+    });
+  }
+
+  static void cancelSleepTimer() {
+    _sleepTick?.cancel();
+    _sleepTick = null;
+    _sleepUntil = null;
+    sleepLeft.value = null;
+  }
+
+  static Future<void> setSpeed(double v) async {
+    speed = v;
+    try {
+      await _player.setSpeed(v);
+    } catch (_) {
+      // No source loaded yet; the speed is applied when playback starts.
+    }
+  }
+
   static void _wire() {
     if (_wired) return;
     _wired = true;
@@ -111,6 +157,7 @@ class Recitation {
       } else {
         await _player.setUrl(urlFor(reciterId, surah, ayah));
       }
+      await _player.setSpeed(speed);
       await _player.play();
     } catch (_) {
       current.value = null;

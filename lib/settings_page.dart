@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'audio.dart';
+import 'backup.dart';
 import 'content.dart';
 import 'settings.dart';
 import 'khatma.dart';
@@ -150,6 +151,7 @@ class SettingsPage extends StatelessWidget {
           ValueListenableBuilder<bool>(
             valueListenable: settings.khatmaEnabled,
             builder: (context, on, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -159,31 +161,93 @@ class SettingsPage extends StatelessWidget {
                   onChanged: (v) => settings.setKhatma(enabled: v),
                 ),
                 if (on) ...[
-                  ValueListenableBuilder<int>(
-                    valueListenable: settings.khatmaPages,
-                    builder: (context, pages, _) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('الورد اليومي: $pages صفحة — الختمة في ${(khatmaPages / pages).ceil()} يوم',
-                            style: Theme.of(context).textTheme.bodySmall),
-                        Slider(
-                          value: pages.toDouble(),
-                          min: 2,
-                          max: 60,
-                          divisions: 29,
-                          label: '$pages',
-                          onChanged: (v) => settings.setKhatma(pages: v.round()),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.restart_alt),
-                      label: const Text('ابدأ الختمة من النهاردة'),
-                      onPressed: () => settings.restartKhatma(),
-                    ),
+                  AnimatedBuilder(
+                    animation: Listenable.merge([
+                      settings.khatmaPages,
+                      settings.khatmaEnd,
+                      settings.khatmaRestDay,
+                      settings.khatmaStart,
+                    ]),
+                    builder: (context, _) {
+                      final plan = khatmaPlan(settings);
+                      final end = settings.khatmaEnd.value;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.event_available),
+                            title: const Text('تاريخ نهاية الختمة'),
+                            subtitle: Text(end.isEmpty
+                                ? 'بدون تاريخ — الورد بعدد الصفحات اللي تحت'
+                                : 'الختمة تنتهي في $end'),
+                            trailing: end.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(Icons.clear),
+                                    tooltip: 'إزالة التاريخ',
+                                    onPressed: () => settings.setKhatmaEnd(''),
+                                  ),
+                            onTap: () async {
+                              final now = DateTime.now();
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    DateTime.tryParse(end) ?? now.add(const Duration(days: 30)),
+                                firstDate: now,
+                                lastDate: now.add(const Duration(days: 365 * 3)),
+                                locale: const Locale('ar'),
+                              );
+                              if (picked != null) {
+                                final d = '${picked.year.toString().padLeft(4, '0')}-'
+                                    '${picked.month.toString().padLeft(2, '0')}-'
+                                    '${picked.day.toString().padLeft(2, '0')}';
+                                await settings.setKhatmaEnd(d);
+                              }
+                            },
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.weekend_outlined),
+                            title: const Text('يوم راحة أسبوعي'),
+                            subtitle: const Text('اليوم ده مش محسوب في الخطة'),
+                            trailing: DropdownButton<int>(
+                              value: settings.khatmaRestDay.value,
+                              onChanged: (v) => settings.setKhatmaRestDay(v ?? -1),
+                              items: [
+                                const DropdownMenuItem(value: -1, child: Text('بدون')),
+                                for (final e in khatmaWeekdays.entries)
+                                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            end.isEmpty
+                                ? 'الورد اليومي: ${plan.perDay} صفحة — الختمة في ${plan.totalDays} يوم'
+                                : 'عشان تخلص في التاريخ ده: ${plan.perDay} صفحة في اليوم — ${plan.totalDays} يوم قراءة',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (end.isEmpty)
+                            Slider(
+                              value: plan.perDay.toDouble().clamp(2, 60),
+                              min: 2,
+                              max: 60,
+                              divisions: 29,
+                              label: '${plan.perDay}',
+                              onChanged: (v) => settings.setKhatma(pages: v.round()),
+                            ),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.restart_alt),
+                              label: const Text('ابدأ الختمة من النهاردة'),
+                              onPressed: () => settings.restartKhatma(),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ],
@@ -279,6 +343,31 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
+          Text('النسخة الاحتياطية', style: Theme.of(context).textTheme.titleMedium),
+          Text('العلامات والملاحظات وخطة الختمة والإعدادات — كلها على الجهاز، والنسخة دي بتحفظها في ملف برّه.',
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.upload_file),
+                  title: const Text('تصدير نسخة'),
+                  subtitle: const Text('ملف JSON تشاركه أو تحفظه في درايف'),
+                  onTap: () => exportBackup(context, settings),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.file_download_outlined),
+                  title: const Text('استيراد نسخة'),
+                  subtitle: const Text('الصق نص النسخة اللي صدّرتها قبل كده'),
+                  onTap: () => importBackup(context, settings),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 32),
           Text('عن التطبيق', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Card(
@@ -294,7 +383,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SelectableText(
-            'آيات v1.5.0\n\n'
+            'آيات v2.0.0\n\n'
             'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
             'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
             style: TextStyle(fontSize: 13, height: 1.8),

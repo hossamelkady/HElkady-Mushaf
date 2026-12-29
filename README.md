@@ -65,3 +65,25 @@ Golden tests: `flutter test` renders mushaf pages and compares them with the ref
 
 - Quran text and the four tafsir books are bundled as compressed JSON in `assets/data/`
 - KfgqpcHafs typeface from the King Fahd Glorious Quran Printing Complex
+
+## Signing and publishing
+
+The release build reads its signing key from `android/key.properties`, which is
+never committed. Create your own key once:
+
+```sh
+bash tool/make_keystore.sh
+```
+
+Then build what the store wants:
+
+```sh
+flutter build appbundle --release          # .aab for Google Play
+flutter build apk --release --target-platform android-arm64
+```
+
+Without `android/key.properties` the build still succeeds but signs with the
+debug key, which is only good for testing. R8 shrinking is on for release; the
+rules live in `android/app/proguard-rules.pro`.
+
+Privacy policy: [PRIVACY.md](PRIVACY.md).

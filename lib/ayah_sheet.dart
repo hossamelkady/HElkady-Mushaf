@@ -23,6 +23,41 @@ class AyahSheet extends StatefulWidget {
 class _AyahSheetState extends State<AyahSheet> {
   late bool _bookmarked = widget.settings.isBookmarked(widget.ayah.s, widget.ayah.a);
 
+  Future<void> _editNote() async {
+    final ayah = widget.ayah;
+    final controller = TextEditingController(text: widget.settings.note(ayah.s, ayah.a) ?? '');
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('ملاحظة على ${QuranData.surah(ayah.s).nameAr} — آية ${ayah.a}',
+            style: const TextStyle(fontSize: 16)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 8,
+          decoration: const InputDecoration(
+            hintText: 'اكتب ملاحظتك على الآية...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop('__delete__'),
+              child: const Text('حذف')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.of(context).pop(controller.text),
+              child: const Text('حفظ')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved == null) return;
+    await widget.settings.setNote(ayah.s, ayah.a, saved == '__delete__' ? '' : saved);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _play() async {
     try {
       await Recitation.toggle(widget.ayah.s, widget.ayah.a);
@@ -76,6 +111,34 @@ class _AyahSheetState extends State<AyahSheet> {
               },
             ),
           ],
+        ),
+        ValueListenableBuilder<Map<String, String>>(
+          valueListenable: widget.settings.notes,
+          builder: (context, _, __) {
+            final note = widget.settings.note(ayah.s, ayah.a);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: TextButton.icon(
+                    icon: Icon(note == null ? Icons.note_add_outlined : Icons.edit_note),
+                    label: Text(note == null ? 'أضف ملاحظة' : 'تعديل الملاحظة'),
+                    onPressed: _editNote,
+                  ),
+                ),
+                if (note != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SelectableText(note, style: const TextStyle(fontSize: 15, height: 1.7)),
+                  ),
+              ],
+            );
+          },
         ),
         ValueListenableBuilder<int>(
           valueListenable: Recitation.repeat,

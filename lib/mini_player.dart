@@ -5,15 +5,18 @@ import 'data.dart';
 import 'settings.dart';
 
 /// شريط التشغيل الثابت أسفل شاشة القراءة: الآية الحالية، تشغيل/إيقاف،
-/// السابق والتالي، شريط تقدّم، واختيار القارئ.
+/// السابق والتالي، شريط تقدّم، والقارئ والسرعة ومؤقّت النوم.
 class MiniPlayer extends StatelessWidget {
   final Settings settings;
   const MiniPlayer({super.key, required this.settings});
 
-  void _openReciterSheet(BuildContext context) {
+  static const _sleepChoices = [10, 20, 30, 45, 60];
+
+  void _openPlayerSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -25,7 +28,9 @@ class MiniPlayer extends StatelessWidget {
             ),
             for (final r in Recitation.reciters)
               ListTile(
-                leading: Icon(settings.reciter.value == r.id ? Icons.radio_button_checked : Icons.radio_button_off),
+                leading: Icon(settings.reciter.value == r.id
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off),
                 title: Text(r.name),
                 subtitle: Text(r.quality),
                 onTap: () async {
@@ -41,7 +46,9 @@ class MiniPlayer extends StatelessWidget {
             ),
             for (final e in Recitation.modes.entries)
               ListTile(
-                leading: Icon(settings.audioMode.value == e.key ? Icons.radio_button_checked : Icons.radio_button_off),
+                leading: Icon(settings.audioMode.value == e.key
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off),
                 title: Text(e.value),
                 subtitle: Text(e.key == 'surah'
                     ? 'يكمل تلقائيًا للآية اللي بعدها لحد آخر السورة'
@@ -52,10 +59,61 @@ class MiniPlayer extends StatelessWidget {
                   if (context.mounted) Navigator.of(context).pop();
                 },
               ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text('سرعة التلاوة', style: Theme.of(context).textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final v in Recitation.speeds)
+                    ChoiceChip(
+                      label: Text(v == 1.0 ? 'عادي' : '${_speedLabel(v)}×'),
+                      selected: (settings.audioSpeed.value - v).abs() < 0.01,
+                      onSelected: (_) => settings.setAudioSpeed(v),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 24),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('مؤقّت النوم', style: Theme.of(context).textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in _sleepChoices)
+                    ChoiceChip(
+                      label: Text('$m دقيقة'),
+                      selected: Recitation.sleepLeft.value == m,
+                      onSelected: (_) => Recitation.startSleepTimer(m),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(Icons.timer_off_outlined, size: 18),
+                    label: const Text('إلغاء'),
+                    onPressed: Recitation.cancelSleepTimer,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
     );
+  }
+
+  static String _speedLabel(double v) {
+    final s = v.toStringAsFixed(2);
+    return s.endsWith('0') ? s.substring(0, s.length - 1) : s;
   }
 
   @override
@@ -85,9 +143,9 @@ class MiniPlayer extends StatelessWidget {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.person_outline),
-                      tooltip: 'القارئ',
-                      onPressed: () => _openReciterSheet(context),
+                      icon: const Icon(Icons.tune),
+                      tooltip: 'القارئ والسرعة ومؤقّت النوم',
+                      onPressed: () => _openPlayerSheet(context),
                     ),
                     IconButton(
                       icon: const Icon(Icons.skip_previous),
@@ -110,7 +168,7 @@ class MiniPlayer extends StatelessWidget {
                     ),
                     Expanded(
                       child: GestureDetector(
-                        onTap: () => _openReciterSheet(context),
+                        onTap: () => _openPlayerSheet(context),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
@@ -128,8 +186,28 @@ class MiniPlayer extends StatelessWidget {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ),
+                            ValueListenableBuilder<int?>(
+                              valueListenable: Recitation.sleepLeft,
+                              builder: (context, left, _) {
+                                if (left == null) return const SizedBox.shrink();
+                                return Text('مؤقّت النوم: $left دقيقة',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: Theme.of(context).colorScheme.primary));
+                              },
+                            ),
                           ],
                         ),
+                      ),
+                    ),
+                    ValueListenableBuilder<double>(
+                      valueListenable: settings.audioSpeed,
+                      builder: (context, sp, _) => TextButton(
+                        onPressed: () => _openPlayerSheet(context),
+                        child: Text(sp == 1.0 ? '1×' : '${_speedLabel(sp)}×'),
                       ),
                     ),
                     IconButton(

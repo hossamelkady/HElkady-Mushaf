@@ -10,8 +10,11 @@ enum SearchScope { quran, tafsir, translation }
 class _Hit {
   final int surah, ayah;
   final String snippet;
-  const _Hit(this.surah, this.ayah, this.snippet);
+  final String source;
+  const _Hit(this.surah, this.ayah, this.snippet, this.source);
 }
+
+const int _maxHits = 300;
 
 class SearchPage extends StatefulWidget {
   final Settings settings;
@@ -27,6 +30,18 @@ class _SearchPageState extends State<SearchPage> {
   List<_Hit> _results = [];
   bool _searched = false;
   bool _running = false;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Picks up where the last search left off.
+    final last = widget.settings.lastSearch.value;
+    if (last.isNotEmpty) {
+      _controller.text = last;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _search(last));
+    }
+  }
 
   @override
   void dispose() {
@@ -34,22 +49,36 @@ class _SearchPageState extends State<SearchPage> {
     super.dispose();
   }
 
+  /// Every edition searched in the current scope, as key → label.
+  Map<String, String> _editions() {
+    if (_scope == SearchScope.tafsir) {
+      return Map<String, String>.from(Settings.tafsirNames);
+    }
+    return {for (final t in Translations.list) t.key: t.title};
+  }
+
   Future<void> _search(String query) async {
     final q = normAr(query);
+    _query = query.trim();
+    await widget.settings.setLastSearch(_query);
     if (q.length < 2) {
+      if (!mounted) return;
       setState(() {
         _searched = true;
         _results = [];
+        _running = false;
       });
       return;
     }
     if (_scope == SearchScope.quran) {
+      if (!mounted) return;
       setState(() {
         _searched = true;
+        _running = false;
         _results = QuranData.ayahs
             .where((a) => normAr(a.e).contains(q) || normAr(a.t).contains(q))
-            .take(200)
-            .map((a) => _Hit(a.s, a.a, a.t))
+            .take(_maxHits)
+            .map((a) => _Hit(a.s, a.a, a.t, 'نص المصحف'))
             .toList();
       });
       return;
@@ -60,21 +89,29 @@ class _SearchPageState extends State<SearchPage> {
       _results = [];
     });
     final hits = <_Hit>[];
-    for (var s = 1; s <= 114 && hits.length < 200; s++) {
-      final Map<String, String> map = _scope == SearchScope.tafsir
-          ? await Tafsir.ofSurah(widget.settings.tafsir.value, s)
-          : await Translations.ofSurah(widget.settings.translation.value, s);
-      if (map.isEmpty) continue;
-      final ayahs = QuranData.ofSurah(s);
-      for (final a in ayahs) {
-        final text = map[a.a.toString()];
-        if (text == null || text.isEmpty) continue;
-        if (normAr(text).contains(q)) {
-          hits.add(_Hit(s, a.a, text));
-          if (hits.length >= 200) break;
+    final editions = _editions();
+    var stopped = false;
+    for (final entry in editions.entries) {
+      for (var s = 1; s <= 114; s++) {
+        final map = _scope == SearchScope.tafsir
+            ? await Tafsir.ofSurah(entry.key, s)
+            : await Translations.ofSurah(entry.key, s);
+        if (map.isEmpty) continue;
+        for (final a in QuranData.ofSurah(s)) {
+          final text = map[a.a.toString()];
+          if (text == null || text.isEmpty) continue;
+          if (normAr(text).contains(q)) {
+            hits.add(_Hit(s, a.a, text, entry.value));
+            if (hits.length >= _maxHits) {
+              stopped = true;
+              break;
+            }
+          }
         }
+        if (stopped) break;
       }
-      if (mounted && s % 10 == 0) setState(() => _results = List.of(hits));
+      if (mounted) setState(() => _results = List.of(hits));
+      if (stopped) break;
     }
     if (!mounted) return;
     setState(() {
@@ -85,10 +122,11 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final scopeLabel = switch (_scope) {
       SearchScope.quran => 'ابحث في آيات القرآن...',
-      SearchScope.tafsir => 'ابحث جوه ${Settings.tafsirNames[widget.settings.tafsir.value] ?? 'التفسير'}...',
-      SearchScope.translation => 'ابحث جوه ${Translations.info(widget.settings.translation.value)?.title ?? 'الترجمة'}...',
+      SearchScope.tafsir => 'ابحث في ${Settings.tafsirNames.length} تفاسير مع بعض...',
+      SearchScope.translation => 'ابحث في ${Translations.list.length} ترجمات مع بعض...',
     };
     return Scaffold(
       appBar: AppBar(title: const Text('البحث')),
@@ -136,14 +174,30 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
           if (_running) const LinearProgressIndicator(minHeight: 2),
+          if (_results.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Row(
+                children: [
+                  Text(
+                    _results.length >= _maxHits
+                        ? 'أول ${_results.length} نتيجة لـ«$_query»'
+                        : '${_results.length} نتيجة لـ«$_query»',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: _results.isEmpty
                 ? Center(
                     child: Text(
                       _running
                           ? 'بيدور...'
-                          : (_searched && _controller.text.length >= 2 ? 'لا توجد نتائج' : 'اكتب كلمة أو جزءاً من آية'),
-                      style: Theme.of(context).textTheme.bodyLarge,
+                          : (_searched && _controller.text.length >= 2
+                              ? 'لا توجد نتائج'
+                              : 'اكتب كلمة أو جزءاً من آية'),
+                      style: theme.textTheme.bodyLarge,
                     ),
                   )
                 : ListView.separated(
@@ -153,12 +207,17 @@ class _SearchPageState extends State<SearchPage> {
                       final h = _results[i];
                       return ListTile(
                         dense: true,
-                        title: Text(h.snippet, maxLines: 3, overflow: TextOverflow.ellipsis,
+                        title: Text(h.snippet,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 15, height: 1.8)),
-                        subtitle: Text('سورة ${QuranData.surah(h.surah).nameAr} • آية ${h.ayah}'),
+                        subtitle: Text(
+                            'سورة ${QuranData.surah(h.surah).nameAr} • آية ${h.ayah} • ${h.source}'),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                             builder: (_) => ReadingPage(
-                                settings: widget.settings, surahId: h.surah, initialAyah: h.ayah))),
+                                settings: widget.settings,
+                                surahId: h.surah,
+                                initialAyah: h.ayah))),
                       );
                     },
                   ),

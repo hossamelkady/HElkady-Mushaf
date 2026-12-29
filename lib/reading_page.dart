@@ -6,6 +6,8 @@ import 'audio.dart';
 import 'ayah_sheet.dart';
 import 'data.dart';
 import 'mini_player.dart';
+import 'mushaf_pages.dart';
+import 'mushaf_pages_view.dart';
 import 'offline_sheet.dart';
 import 'settings.dart';
 import 'sources_page.dart';
@@ -23,6 +25,7 @@ class ReadingPage extends StatefulWidget {
 class _ReadingPageState extends State<ReadingPage> {
   final ItemScrollController _scrollController = ItemScrollController();
   final List<TapGestureRecognizer> _recognizers = [];
+  final Set<String> _revealed = {};
   List<List<Ayah>> _pages = [];
 
   @override
@@ -93,10 +96,30 @@ class _ReadingPageState extends State<ReadingPage> {
   /// translation, tafsir and recitation.
   Widget _pageBlock(BuildContext context, List<Ayah> ayahs, int pageIndex, double size) {
     final spans = <TextSpan>[];
+    final playing = Recitation.current.value;
+    final mark = Theme.of(context).colorScheme.primary.withAlpha(38);
+    final hifz = widget.settings.hifzMode.value;
     for (final a in ayahs) {
+      final key = '${widget.surahId}:${a.a}';
+      // In memorisation mode the ayah is hidden until the reader taps it.
+      if (hifz && !_revealed.contains(key)) {
+        final reveal = TapGestureRecognizer()..onTap = () => setState(() => _revealed.add(key));
+        _recognizers.add(reveal);
+        spans.add(TextSpan(
+          text: '\uFD3E${a.a}\uFD3F ',
+          recognizer: reveal,
+          style: TextStyle(backgroundColor: mark, color: Theme.of(context).colorScheme.primary),
+        ));
+        continue;
+      }
       final rec = TapGestureRecognizer()..onTap = () => _showAyahSheet(a);
       _recognizers.add(rec);
-      spans.add(TextSpan(text: '${a.t} ', recognizer: rec));
+      spans.add(TextSpan(
+        text: '${a.t} ',
+        recognizer: rec,
+        // The ayah being recited right now is tinted so the eye can follow.
+        style: playing == key ? TextStyle(backgroundColor: mark) : null,
+      ));
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -169,6 +192,26 @@ class _ReadingPageState extends State<ReadingPage> {
             ),
           ),
           IconButton(
+            icon: const Icon(Icons.auto_stories_outlined),
+            tooltip: 'المصحف بالصفحات المطبوعة',
+            onPressed: () async {
+              await MushafPages.load();
+              final page = MushafPages.pageOf(
+                  widget.surahId, widget.initialAyah ?? QuranData.ofSurah(widget.surahId).first.a);
+              if (!context.mounted) return;
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => MushafPagesView(settings: widget.settings, initialPage: page)));
+            },
+          ),
+          IconButton(
+            icon: Icon(widget.settings.hifzMode.value ? Icons.visibility_off : Icons.visibility),
+            tooltip: widget.settings.hifzMode.value ? 'إظهار الآيات' : 'وضع الحفظ',
+            onPressed: () async {
+              await widget.settings.setHifzMode(!widget.settings.hifzMode.value);
+              setState(() => _revealed.clear());
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'المصادر والحقوق',
             onPressed: () => Navigator.of(context)
@@ -182,6 +225,8 @@ class _ReadingPageState extends State<ReadingPage> {
           widget.settings.fontSize,
           widget.settings.lineHeight,
           widget.settings.fontFamily,
+          Recitation.current,
+          widget.settings.hifzMode,
         ]),
         builder: (context, _) {
           final size = widget.settings.fontSize.value;

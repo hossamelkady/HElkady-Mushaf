@@ -11,7 +11,6 @@ import 'package:mushaf/ayah_sheet.dart';
 import 'package:mushaf/content.dart';
 import 'package:mushaf/data.dart';
 import 'package:mushaf/hadiths_page.dart';
-import 'package:mushaf/khatma.dart';
 import 'package:mushaf/surah_index_page.dart';
 import 'package:mushaf/reading_page.dart';
 import 'package:mushaf/settings.dart';
