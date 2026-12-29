@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Settings {
   final ValueNotifier<double> fontSize = ValueNotifier(24);
   final ValueNotifier<String> tafsir = ValueNotifier('muyassar');
+  final ValueNotifier<String> translation = ValueNotifier('english_saheeh');
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
   late final SharedPreferences _prefs;
 
@@ -18,6 +19,7 @@ class Settings {
     _prefs = await SharedPreferences.getInstance();
     fontSize.value = _prefs.getDouble('fontSize') ?? 24;
     tafsir.value = _prefs.getString('tafsir') ?? 'muyassar';
+    translation.value = _prefs.getString('translation') ?? 'english_saheeh';
     themeMode.value = ThemeMode.values[_prefs.getInt('themeMode') ?? 0];
   }
 
@@ -29,6 +31,11 @@ class Settings {
   Future<void> setTafsir(String v) async {
     tafsir.value = v;
     await _prefs.setString('tafsir', v);
+  }
+
+  Future<void> setTranslation(String v) async {
+    translation.value = v;
+    await _prefs.setString('translation', v);
   }
 
   Future<void> setThemeMode(ThemeMode v) async {

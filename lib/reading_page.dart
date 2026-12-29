@@ -1,8 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+
+import 'audio.dart';
+import 'ayah_sheet.dart';
 import 'data.dart';
 import 'settings.dart';
+import 'sources_page.dart';
 
 class ReadingPage extends StatefulWidget {
   final Settings settings;
@@ -47,68 +51,17 @@ class _ReadingPageState extends State<ReadingPage> {
     super.dispose();
   }
 
-  void _showTafsir(Ayah ayah) {
-    final settings = widget.settings;
-    bool bookmarked = settings.isBookmarked(ayah.s, ayah.a);
+  void _showAyahSheet(Ayah ayah) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          maxChildSize: 0.95,
-          expand: false,
-          builder: (context, scroll) => ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-            children: [
-              Text(ayah.t,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'KfgqpcHafs', fontSize: 24, height: 2, color: Theme.of(context).colorScheme.primary)),
-              const SizedBox(height: 4),
-              Center(
-                child: TextButton.icon(
-                  icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border),
-                  label: Text(bookmarked ? 'إزالة العلامة' : 'حفظ علامة'),
-                  onPressed: () async {
-                    await settings.toggleBookmark(ayah.s, ayah.a);
-                    setSheetState(() => bookmarked = !bookmarked);
-                  },
-                ),
-              ),
-              const Divider(height: 24),
-              ValueListenableBuilder<String>(
-                valueListenable: settings.tafsir,
-                builder: (context, edition, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(Settings.tafsirNames[edition] ?? edition,
-                        style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.start),
-                    const SizedBox(height: 8),
-                    FutureBuilder<Map<String, String>>(
-                      future: Tafsir.ofSurah(edition, ayah.s),
-                      builder: (context, snap) {
-                        if (!snap.hasData) {
-                          return const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        final text = snap.data![ayah.a.toString()];
-                        return SelectableText(
-                          text == null || text.isEmpty ? 'لا يوجد تفسير لهذه الآية في هذا التفسير.' : text,
-                          style: const TextStyle(fontSize: 17, height: 1.9),
-                          textAlign: TextAlign.start,
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.65,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scroll) =>
+            AyahSheet(settings: widget.settings, ayah: ayah, scrollController: scroll),
       ),
     );
   }
@@ -132,7 +85,42 @@ class _ReadingPageState extends State<ReadingPage> {
   Widget build(BuildContext context) {
     final s = QuranData.surah(widget.surahId);
     return Scaffold(
-      appBar: AppBar(title: Text('سورة ${s.nameAr}')),
+      appBar: AppBar(
+        title: Text('سورة ${s.nameAr}'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'المصادر والحقوق',
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const SourcesPage())),
+          ),
+        ],
+      ),
+      bottomNavigationBar: ValueListenableBuilder<String?>(
+        valueListenable: Recitation.current,
+        builder: (context, playing, _) {
+          if (playing == null) return const SizedBox.shrink();
+          final parts = playing.split(':');
+          final surah = QuranData.surah(int.parse(parts[0]));
+          return Material(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: SafeArea(
+              top: false,
+              child: ListTile(
+                leading: const Icon(Icons.graphic_eq),
+                title: Text('تلاوة: ${surah.nameAr} — آية ${parts[1]}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: const Text(Recitation.reciter, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: IconButton(
+                  icon: const Icon(Icons.stop_circle_outlined),
+                  tooltip: 'إيقاف',
+                  onPressed: () => Recitation.stop(),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
       body: ValueListenableBuilder<double>(
         valueListenable: widget.settings.fontSize,
         builder: (context, size, _) => ScrollablePositionedList.builder(
@@ -142,7 +130,7 @@ class _ReadingPageState extends State<ReadingPage> {
             final ayahs = _pages[i];
             final spans = <TextSpan>[];
             for (final a in ayahs) {
-              final rec = TapGestureRecognizer()..onTap = () => _showTafsir(a);
+              final rec = TapGestureRecognizer()..onTap = () => _showAyahSheet(a);
               _recognizers.add(rec);
               spans.add(TextSpan(text: '${a.t} ', recognizer: rec));
             }

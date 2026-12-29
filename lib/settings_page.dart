@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
+import 'content.dart';
 import 'settings.dart';
+import 'sources_page.dart';
 
 class SettingsPage extends StatelessWidget {
   final Settings settings;
@@ -24,6 +27,30 @@ class SettingsPage extends StatelessWidget {
                         onChanged: (v) => settings.setTafsir(v!),
                       ))
                   .toList(),
+            ),
+          ),
+          const Divider(height: 32),
+          Text('الترجمة تحت الآية', style: Theme.of(context).textTheme.titleMedium),
+          Text('ترجمات معاني القرآن من QuranEnc، كل ترجمة بإصدارها المثبّت.',
+              style: Theme.of(context).textTheme.bodySmall),
+          ValueListenableBuilder<String>(
+            valueListenable: settings.translation,
+            builder: (context, current, _) => Column(
+              children: [
+                RadioListTile<String>(
+                  value: '',
+                  groupValue: current,
+                  title: const Text('بدون ترجمة'),
+                  onChanged: (v) => settings.setTranslation(v!),
+                ),
+                ...Translations.list.map((t) => RadioListTile<String>(
+                      value: t.key,
+                      groupValue: current,
+                      title: Text(t.title),
+                      subtitle: Text('الإصدار v${t.version}'),
+                      onChanged: (v) => settings.setTranslation(v!),
+                    )),
+              ],
             ),
           ),
           const Divider(height: 32),
@@ -61,15 +88,25 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
-          Text('عن التطبيق والمصادر', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Text('عن التطبيق', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.gavel),
+              title: const Text('المصادر والحقوق'),
+              subtitle: const Text('QuranEnc • HadeethEnc • IslamHouse • مجمع الملك فهد • التلاوة'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const SourcesPage())),
+            ),
+          ),
+          const SizedBox(height: 12),
           const SelectableText(
-            'المصحف v1.0.0\n\n'
-            'نص القرآن الكريم: النص الرقمي الرسمي لمجمع الملك فهد لطباعة المصحف الشريف، رواية حفص عن عاصم (qurancomplex.gov.sa).\n\n'
-            'الخط: KFGQPC Uthmanic Script HAFS من مجمع الملك فهد لطباعة المصحف الشريف — مرخص مجاناً للاستخدام والنسخ والتوزيع دون تعديل أو بيع.\n\n'
-            'التفاسير: التفسير الميسّر (مجمع الملك فهد)، تفسير الجلالين، تفسير السعدي، تفسير ابن كثير — عبر مصدر tafsir.app.\n\n'
-            'ملاحظة: هذه نسخة أولى للتجربة، ويُنصح بمراجعة النص من متخصص معتمد قبل النشر الرسمي.',
-            style: TextStyle(fontSize: 14, height: 1.8),
+            'HElkady-Mushaf v1.1.0\n\n'
+            'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
+            'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
+            style: TextStyle(fontSize: 13, height: 1.8),
           ),
         ],
       ),

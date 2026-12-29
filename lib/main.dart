@@ -6,6 +6,8 @@ import 'surah_index_page.dart';
 import 'search_page.dart';
 import 'bookmarks_page.dart';
 import 'settings_page.dart';
+import 'content.dart';
+import 'hadiths_page.dart';
 
 void main() {
   runApp(const MushafApp());
@@ -24,7 +26,12 @@ class _MushafAppState extends State<MushafApp> {
   @override
   void initState() {
     super.initState();
-    Future.wait([QuranData.load(), settings.load()]).then((_) {
+    Future.wait([
+      QuranData.load(),
+      settings.load(),
+      Translations.loadIndex(),
+      Hadiths.loadMeta(),
+    ]).then((_) {
       if (mounted) setState(() => _ready = true);
     });
   }
@@ -75,6 +82,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final pages = [
       SurahIndexPage(settings: widget.settings),
+      const HadithsPage(),
       SearchPage(settings: widget.settings),
       BookmarksPage(settings: widget.settings),
       SettingsPage(settings: widget.settings),
@@ -86,6 +94,7 @@ class _HomePageState extends State<HomePage> {
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.menu_book), label: 'المصحف'),
+          NavigationDestination(icon: Icon(Icons.auto_stories), label: 'الأحاديث'),
           NavigationDestination(icon: Icon(Icons.search), label: 'البحث'),
           NavigationDestination(icon: Icon(Icons.bookmark), label: 'العلامات'),
           NavigationDestination(icon: Icon(Icons.settings), label: 'الإعدادات'),

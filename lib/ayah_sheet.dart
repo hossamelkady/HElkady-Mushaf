@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import 'audio.dart';
+import 'content.dart';
+import 'data.dart';
+import 'settings.dart';
+import 'sources_page.dart';
+
+/// Bottom sheet shown when the reader taps an ayah: the ayah itself, bookmark
+/// and recitation controls, then the selected translation and tafsir, each
+/// with its source line.
+class AyahSheet extends StatefulWidget {
+  final Settings settings;
+  final Ayah ayah;
+  final ScrollController? scrollController;
+  const AyahSheet({super.key, required this.settings, required this.ayah, this.scrollController});
+
+  @override
+  State<AyahSheet> createState() => _AyahSheetState();
+}
+
+class _AyahSheetState extends State<AyahSheet> {
+  late bool _bookmarked = widget.settings.isBookmarked(widget.ayah.s, widget.ayah.a);
+
+  Future<void> _play() async {
+    try {
+      await Recitation.toggle(widget.ayah.s, widget.ayah.a);
+    } on RecitationError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ayah = widget.ayah;
+    return ListView(
+      controller: widget.scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      children: [
+        Text(ayah.t,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontFamily: 'KfgqpcHafs',
+                fontSize: 24,
+                height: 2,
+                color: Theme.of(context).colorScheme.primary)),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton.icon(
+              icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
+              label: Text(_bookmarked ? 'إزالة العلامة' : 'حفظ علامة'),
+              onPressed: () async {
+                await widget.settings.toggleBookmark(ayah.s, ayah.a);
+                if (mounted) setState(() => _bookmarked = !_bookmarked);
+              },
+            ),
+            ValueListenableBuilder<String?>(
+              valueListenable: Recitation.current,
+              builder: (context, playing, _) {
+                final isPlaying = playing == '${ayah.s}:${ayah.a}';
+                return TextButton.icon(
+                  icon: Icon(isPlaying ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+                  label: Text(isPlaying ? 'إيقاف التلاوة' : 'تلاوة الآية'),
+                  onPressed: _play,
+                );
+              },
+            ),
+          ],
+        ),
+        const Divider(height: 24),
+        ValueListenableBuilder<String>(
+          valueListenable: widget.settings.translation,
+          builder: (context, key, _) {
+            final info = Translations.info(key);
+            if (info == null) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('الترجمة — ${info.title}',
+                    style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.start),
+                const SizedBox(height: 8),
+                FutureBuilder<Map<String, String>>(
+                  future: Translations.ofSurah(info.key, ayah.s),
+                  builder: (context, snap) {
+                    if (!snap.hasData) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final text = snap.data![ayah.a.toString()];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SelectableText(
+                          text == null || text.isEmpty ? 'لا توجد ترجمة لهذه الآية.' : text,
+                          textDirection:
+                              info.direction == 'rtl' ? TextDirection.rtl : TextDirection.ltr,
+                          textAlign: TextAlign.start,
+                          style: const TextStyle(fontSize: 17, height: 1.9),
+                        ),
+                        const SizedBox(height: 6),
+                        SourceLine(
+                            'المصدر: ${Translations.sourceName} — ${info.title} v${info.version}'),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(height: 28),
+              ],
+            );
+          },
+        ),
+        ValueListenableBuilder<String>(
+          valueListenable: widget.settings.tafsir,
+          builder: (context, edition, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(Settings.tafsirNames[edition] ?? edition,
+                  style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.start),
+              const SizedBox(height: 8),
+              FutureBuilder<Map<String, String>>(
+                future: Tafsir.ofSurah(edition, ayah.s),
+                builder: (context, snap) {
+                  if (!snap.hasData) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final text = snap.data![ayah.a.toString()];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SelectableText(
+                        text == null || text.isEmpty ? 'لا يوجد تفسير لهذه الآية في هذا التفسير.' : text,
+                        style: const TextStyle(fontSize: 17, height: 1.9),
+                        textAlign: TextAlign.start,
+                      ),
+                      const SizedBox(height: 6),
+                      SourceLine('المصدر: tafsir.app — ${Settings.tafsirNames[edition] ?? edition}'),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

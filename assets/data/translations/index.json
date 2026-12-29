@@ -1,0 +1,74 @@
+{
+ "source": "QuranEnc.com",
+ "source_url": "https://quranenc.com/en/home/api",
+ "source_note": "ترجمات معاني القرآن الكريم من موقع QuranEnc — مجمع الملك فهد لطباعة المصحف الشريف",
+ "generated": "2026-12-29",
+ "translations": [
+  {
+   "key": "english_saheeh",
+   "title": "الترجمة الإنجليزية - مركز نور إنترناشونال",
+   "description": "صادرة عن مركز نور إنترناشونال.",
+   "language_iso_code": "en",
+   "direction": "ltr",
+   "version": "1.1.2",
+   "last_update": 1750772247,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/english_saheeh"
+  },
+  {
+   "key": "french_rashid",
+   "title": "الترجمة الفرنسية - رشيد معاش",
+   "description": "ترجمها رشيد معاش.",
+   "language_iso_code": "fr",
+   "direction": "ltr",
+   "version": "1.0.6",
+   "last_update": 1797927642,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/french_rashid"
+  },
+  {
+   "key": "spanish_garcia",
+   "title": "الترجمة الإسبانية (أمريكا اللاتينية) - عيسى غارسيا",
+   "description": "نسخة أمريكا اللاتينية، ترجمها محمد عيسى غارسيا.",
+   "language_iso_code": "es",
+   "direction": "ltr",
+   "version": "1.0.3",
+   "last_update": 1797941163,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/spanish_garcia"
+  },
+  {
+   "key": "german_bubenheim",
+   "title": "الترجمة الألمانية - فرنك بوبنهايم",
+   "description": "ترجمها عبد الله الصامت (فرانك بوبنهايم) والدكتور نديم إلياس.",
+   "language_iso_code": "de",
+   "direction": "ltr",
+   "version": "1.1.6",
+   "last_update": 1797836668,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/german_bubenheim"
+  },
+  {
+   "key": "turkish_rwwad",
+   "title": "الترجمة التركية - مركز رواد الترجمة",
+   "description": "ترجمها فريق مركز رواد الترجمة بالتعاون مع جمعية الدعوة بالربوة وجمعية خدمة المحتوى الإسلامي باللغات وموقع IslamHouse.com.",
+   "language_iso_code": "tr",
+   "direction": "ltr",
+   "version": "1.0.4",
+   "last_update": 1759071052,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/turkish_rwwad"
+  },
+  {
+   "key": "urdu_junagarhi",
+   "title": "الترجمة الأردية - محمد جوناكرهي",
+   "description": "ترجمها محمد إبراهيم جوناكري. تم تطويرها بإشراف مركز رواد الترجمة، ويتاح الإطلاع على الترجمة الأصلية لغرض إبداء الرآي والتقييم والتطوير المستمر.",
+   "language_iso_code": "ur",
+   "direction": "rtl",
+   "version": "1.1.3",
+   "last_update": 1755085049,
+   "ayat": 6236,
+   "url": "https://quranenc.com/ar/browse/urdu_junagarhi"
+  }
+ ]
+}

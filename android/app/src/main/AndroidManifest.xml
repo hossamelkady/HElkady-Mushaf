@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Recitation audio is streamed on demand (see lib/audio.dart). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="المصحف"
         android:name="${applicationName}"
