@@ -4,9 +4,9 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import 'audio.dart';
 import 'ayah_sheet.dart';
+import 'data.dart';
 import 'mini_player.dart';
 import 'offline_sheet.dart';
-import 'data.dart';
 import 'settings.dart';
 import 'sources_page.dart';
 
@@ -37,7 +37,10 @@ class _ReadingPageState extends State<ReadingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.initialAyah != null) {
         final idx = _pages.indexWhere((pg) => pg.any((a) => a.a == widget.initialAyah));
-        if (idx >= 0 && _scrollController.isAttached) _scrollController.jumpTo(index: idx);
+        if (idx >= 0 && _scrollController.isAttached) {
+          final wide = MediaQuery.sizeOf(context).width >= 700;
+          _scrollController.jumpTo(index: wide ? idx ~/ 2 : idx);
+        }
       }
       if (ayahs.isNotEmpty) {
         widget.settings.setLastRead(widget.surahId, widget.initialAyah ?? ayahs.first.a);
@@ -86,9 +89,57 @@ class _ReadingPageState extends State<ReadingPage> {
     );
   }
 
+  /// One mushaf page: the ayahs as one justified block, tap an ayah for its
+  /// translation, tafsir and recitation.
+  Widget _pageBlock(BuildContext context, List<Ayah> ayahs, int pageIndex, double size) {
+    final spans = <TextSpan>[];
+    for (final a in ayahs) {
+      final rec = TapGestureRecognizer()..onTap = () => _showAyahSheet(a);
+      _recognizers.add(rec);
+      spans.add(TextSpan(text: '${a.t} ', recognizer: rec));
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pageIndex == 0) ...[
+            _surahHeader(context),
+            if (widget.surahId != 1 && widget.surahId != 9)
+              Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontFamily: widget.settings.fontFamily.value,
+                      fontSize: size,
+                      height: widget.settings.lineHeight.value,
+                      color: Theme.of(context).colorScheme.primary)),
+            const SizedBox(height: 8),
+          ],
+          Text.rich(
+            TextSpan(
+              style: TextStyle(
+                  fontFamily: widget.settings.fontFamily.value,
+                  fontSize: size,
+                  height: widget.settings.lineHeight.value,
+                  color: Theme.of(context).colorScheme.onSurface),
+              children: spans,
+            ),
+            textAlign: TextAlign.justify,
+            textDirection: TextDirection.rtl,
+          ),
+          const SizedBox(height: 4),
+          Center(child: Text('صفحة ${ayahs.first.p}', style: Theme.of(context).textTheme.bodySmall)),
+          const Divider(height: 16),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = QuranData.surah(widget.surahId);
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final perItem = wide ? 2 : 1;
     return Scaffold(
       appBar: AppBar(
         title: Text('سورة ${s.nameAr}'),
@@ -135,52 +186,22 @@ class _ReadingPageState extends State<ReadingPage> {
         builder: (context, _) {
           final size = widget.settings.fontSize.value;
           return ScrollablePositionedList.builder(
-          itemScrollController: _scrollController,
-          itemCount: _pages.length,
-          itemBuilder: (context, i) {
-            final ayahs = _pages[i];
-            final spans = <TextSpan>[];
-            for (final a in ayahs) {
-              final rec = TapGestureRecognizer()..onTap = () => _showAyahSheet(a);
-              _recognizers.add(rec);
-              spans.add(TextSpan(text: '${a.t} ', recognizer: rec));
-            }
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (i == 0) ...[
-                    _surahHeader(context),
-                    if (widget.surahId != 1 && widget.surahId != 9)
-                      Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontFamily: widget.settings.fontFamily.value,
-                              fontSize: size,
-                              height: widget.settings.lineHeight.value,
-                              color: Theme.of(context).colorScheme.primary)),
-                    const SizedBox(height: 8),
-                  ],
-                  Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                          fontFamily: widget.settings.fontFamily.value,
-                          fontSize: size,
-                          height: widget.settings.lineHeight.value,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      children: spans,
-                    ),
-                    textAlign: TextAlign.justify,
-                    textDirection: TextDirection.rtl,
-                  ),
-                  const SizedBox(height: 4),
-                  Center(child: Text('صفحة ${ayahs.first.p}', style: Theme.of(context).textTheme.bodySmall)),
-                  const Divider(height: 16),
-                ],
-              ),
-            );
-          },
+            itemScrollController: _scrollController,
+            itemCount: (_pages.length / perItem).ceil(),
+            itemBuilder: (context, i) {
+              final start = i * perItem;
+              final blocks = <Widget>[];
+              for (var k = 0; k < perItem; k++) {
+                final idx = start + k;
+                if (idx >= _pages.length) {
+                  blocks.add(const Expanded(child: SizedBox.shrink()));
+                  continue;
+                }
+                if (k > 0) blocks.add(const VerticalDivider(width: 1));
+                blocks.add(Expanded(child: _pageBlock(context, _pages[idx], idx, size)));
+              }
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: blocks);
+            },
           );
         },
       ),

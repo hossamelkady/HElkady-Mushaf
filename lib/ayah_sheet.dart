@@ -77,6 +77,22 @@ class _AyahSheetState extends State<AyahSheet> {
             ),
           ],
         ),
+        ValueListenableBuilder<int>(
+          valueListenable: Recitation.repeat,
+          builder: (context, count, _) => Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            children: [
+              const Text('تكرار للحفظ:'),
+              for (final n in [1, 3, 5, 10])
+                ChoiceChip(
+                  label: Text(n == 1 ? 'مرة' : '$n مرات'),
+                  selected: count == n,
+                  onSelected: (_) => Recitation.repeat.value = n,
+                ),
+            ],
+          ),
+        ),
         const Divider(height: 24),
         ValueListenableBuilder<String>(
           valueListenable: widget.settings.translation,

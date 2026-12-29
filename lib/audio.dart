@@ -51,6 +51,9 @@ class Recitation {
 
   /// Read by the auto-advance listener; kept in sync with the saved setting.
   static String mode = 'surah';
+  /// Memorisation repeat: play the same ayah this many times before moving on.
+  static final ValueNotifier<int> repeat = ValueNotifier(1);
+  static int _played = 0;
   static String reciterId = 'husary';
   static bool _wired = false;
 
@@ -66,6 +69,15 @@ class Recitation {
   }
 
   static void _onCompleted() {
+    if (repeat.value > 1 && _played + 1 < repeat.value) {
+      _played++;
+      final parts = (current.value ?? '').split(':');
+      if (parts.length == 2) {
+        play(int.parse(parts[0]), int.parse(parts[1]));
+        return;
+      }
+    }
+    _played = 0;
     if (mode == 'ayah') {
       stop();
       return;
@@ -87,6 +99,7 @@ class Recitation {
 
   static Future<void> play(int surah, int ayah) async {
     _wire();
+    if (current.value != '$surah:$ayah') _played = 0;
     buffering.value = true;
     current.value = '$surah:$ayah';
     position.value = Duration.zero;

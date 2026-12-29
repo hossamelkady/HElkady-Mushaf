@@ -126,6 +126,24 @@ void main() {
     await _settle(tester);
     await expectLater(find.byType(SurahIndexPage), matchesGoldenFile('screens/index_wird.png'));
 
+    // صفحة القراءة في الوضع الأفقي على تابلت: صفحتين جنب بعض
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      theme: ThemeData(colorSchemeSeed: const Color(0xFF1B5E20), useMaterial3: true),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(1200, 900)),
+          child: SizedBox(
+              width: 1200, height: 900, child: ReadingPage(settings: settings, surahId: 2, initialAyah: 30)),
+        ),
+      ),
+    ));
+    await _settle(tester);
+    await expectLater(find.byType(ReadingPage), matchesGoldenFile('screens/reading_tablet.png'));
+    await tester.binding.setSurfaceSize(null);
+
     // صفحة حديث
     final hadith = Hadiths.all.firstWhere((h) => h.attribution.isNotEmpty && h.hints.isNotEmpty);
     await tester.pumpWidget(_app(HadithPage(hadith: hadith)));

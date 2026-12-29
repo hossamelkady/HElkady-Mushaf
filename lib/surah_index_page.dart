@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'data.dart';
+import 'ayah_of_day.dart';
+import 'juz_index_page.dart';
 import 'khatma.dart';
 import 'settings.dart';
 import 'reading_page.dart';
@@ -12,11 +14,22 @@ class SurahIndexPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final lastRead = settings.lastRead;
     return Scaffold(
-      appBar: AppBar(title: const Text('المصحف الشريف')),
+      appBar: AppBar(
+        title: const Text('المصحف الشريف'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.list_alt),
+            tooltip: 'الأجزاء والأرباع',
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => JuzIndexPage(settings: settings))),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (lastRead != null) _ContinueBanner(settings: settings, lastRead: lastRead),
           WirdCard(settings: settings),
+          AyahOfDayCard(settings: settings),
           Expanded(
             child: ListView.separated(
               itemCount: QuranData.surahs.length,
