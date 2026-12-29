@@ -37,7 +37,7 @@ class SourcesPage extends StatelessWidget {
             rows: [
               const _Row('المصدر', Translations.licenseNote),
               for (final t in Translations.list)
-                _Row(t.language, '${t.title}\nالإصدار v${t.version} • ${t.ayat} آية\n${t.url}'),
+                _Row(_languageName(t.language), '${t.title}\nالإصدار v${t.version} • ${t.ayat} آية\n${t.url}'),
               const _Row('الموقع', '${Translations.sourceHome}\n${Translations.sourceUrl}'),
             ],
           ),
@@ -82,6 +82,17 @@ class SourcesPage extends StatelessWidget {
     );
   }
 }
+
+const _languageNames = {
+  'en': 'الإنجليزية',
+  'fr': 'الفرنسية',
+  'es': 'الإسبانية',
+  'de': 'الألمانية',
+  'tr': 'التركية',
+  'ur': 'الأردية',
+};
+
+String _languageName(String iso) => _languageNames[iso] ?? iso.toUpperCase();
 
 class _Section extends StatelessWidget {
   final String title;
