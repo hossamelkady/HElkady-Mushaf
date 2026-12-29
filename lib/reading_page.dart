@@ -5,6 +5,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'audio.dart';
 import 'ayah_sheet.dart';
 import 'mini_player.dart';
+import 'offline_sheet.dart';
 import 'data.dart';
 import 'settings.dart';
 import 'sources_page.dart';
@@ -103,6 +104,18 @@ class _ReadingPageState extends State<ReadingPage> {
                 messenger.showSnackBar(SnackBar(content: Text(e.message)));
               }
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.download_for_offline_outlined),
+            tooltip: 'تحميل السورة للاستماع أوفلاين',
+            onPressed: () => showModalBottomSheet(
+              context: context,
+              showDragHandle: true,
+              builder: (_) => OfflineSheet(
+                surahId: widget.surahId,
+                reciterId: widget.settings.reciter.value,
+              ),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),

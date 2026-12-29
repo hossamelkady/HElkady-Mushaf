@@ -11,6 +11,8 @@ import 'package:mushaf/ayah_sheet.dart';
 import 'package:mushaf/content.dart';
 import 'package:mushaf/data.dart';
 import 'package:mushaf/hadiths_page.dart';
+import 'package:mushaf/khatma.dart';
+import 'package:mushaf/surah_index_page.dart';
 import 'package:mushaf/reading_page.dart';
 import 'package:mushaf/settings.dart';
 import 'package:mushaf/settings_page.dart';
@@ -116,6 +118,13 @@ void main() {
     await tester.pumpWidget(_app(const CategoryPage(categoryId: '4')));
     await _settle(tester);
     await expectLater(find.byType(CategoryPage), matchesGoldenFile('screens/hadith_category.png'));
+
+    // فهرس المصحف مع ورد اليوم
+    await settings.setKhatma(enabled: true, pages: 20);
+    await settings.setLastRead(2, 142);
+    await tester.pumpWidget(_app(SurahIndexPage(settings: settings)));
+    await _settle(tester);
+    await expectLater(find.byType(SurahIndexPage), matchesGoldenFile('screens/index_wird.png'));
 
     // صفحة حديث
     final hadith = Hadiths.all.firstWhere((h) => h.attribution.isNotEmpty && h.hints.isNotEmpty);

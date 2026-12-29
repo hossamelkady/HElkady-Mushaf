@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'audio.dart';
 import 'content.dart';
 import 'settings.dart';
+import 'khatma.dart';
 import 'sources_page.dart';
 import 'theme.dart';
 
@@ -141,6 +142,50 @@ class SettingsPage extends StatelessWidget {
                 Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontFamily: settings.fontFamily.value, fontSize: 22, height: lh)),
+              ],
+            ),
+          ),
+          const Divider(height: 32),
+          Text('خطة الختمة', style: Theme.of(context).textTheme.titleMedium),
+          ValueListenableBuilder<bool>(
+            valueListenable: settings.khatmaEnabled,
+            builder: (context, on, _) => Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: on,
+                  title: const Text('خطة ختمة وورد يومي'),
+                  subtitle: const Text('يعرض ورد اليوم وشريط تقدم في صفحة المصحف'),
+                  onChanged: (v) => settings.setKhatma(enabled: v),
+                ),
+                if (on) ...[
+                  ValueListenableBuilder<int>(
+                    valueListenable: settings.khatmaPages,
+                    builder: (context, pages, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('الورد اليومي: $pages صفحة — الختمة في ${(khatmaPages / pages).ceil()} يوم',
+                            style: Theme.of(context).textTheme.bodySmall),
+                        Slider(
+                          value: pages.toDouble(),
+                          min: 2,
+                          max: 60,
+                          divisions: 29,
+                          label: '$pages',
+                          onChanged: (v) => settings.setKhatma(pages: v.round()),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text('ابدأ الختمة من النهاردة'),
+                      onPressed: () => settings.restartKhatma(),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

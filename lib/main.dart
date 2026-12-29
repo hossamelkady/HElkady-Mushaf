@@ -10,6 +10,7 @@ import 'surah_index_page.dart';
 import 'search_page.dart';
 import 'bookmarks_page.dart';
 import 'settings_page.dart';
+import 'reading_page.dart';
 import 'theme.dart';
 
 void main() {
@@ -96,6 +97,26 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
+  bool _resumed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opens on the ayah the reader stopped at last time.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_resumed || !mounted) return;
+      _resumed = true;
+      final last = widget.settings.lastRead;
+      if (last == null) return;
+      final parts = last.split(':');
+      if (parts.length != 2) return;
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ReadingPage(
+              settings: widget.settings,
+              surahId: int.parse(parts[0]),
+              initialAyah: int.parse(parts[1]))));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

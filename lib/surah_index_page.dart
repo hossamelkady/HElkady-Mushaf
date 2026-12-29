@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'data.dart';
+import 'khatma.dart';
 import 'settings.dart';
 import 'reading_page.dart';
 
@@ -15,6 +16,7 @@ class SurahIndexPage extends StatelessWidget {
       body: Column(
         children: [
           if (lastRead != null) _ContinueBanner(settings: settings, lastRead: lastRead),
+          WirdCard(settings: settings),
           Expanded(
             child: ListView.separated(
               itemCount: QuranData.surahs.length,

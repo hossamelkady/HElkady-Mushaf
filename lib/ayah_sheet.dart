@@ -4,6 +4,7 @@ import 'audio.dart';
 import 'content.dart';
 import 'data.dart';
 import 'settings.dart';
+import 'share_ayah.dart';
 import 'sources_page.dart';
 
 /// Bottom sheet shown when the reader taps an ayah: the ayah itself, bookmark
@@ -57,6 +58,11 @@ class _AyahSheetState extends State<AyahSheet> {
                 await widget.settings.toggleBookmark(ayah.s, ayah.a);
                 if (mounted) setState(() => _bookmarked = !_bookmarked);
               },
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.ios_share),
+              label: const Text('مشاركة كصورة'),
+              onPressed: () => shareAyahAsImage(context, ayah, widget.settings),
             ),
             ValueListenableBuilder<String?>(
               valueListenable: Recitation.current,

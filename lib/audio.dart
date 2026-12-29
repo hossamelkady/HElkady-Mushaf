@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'data.dart';
+import 'downloads.dart';
 
 /// One reciter available on EveryAyah, addressed by its folder on the server.
 class Reciter {
@@ -91,7 +92,12 @@ class Recitation {
     position.value = Duration.zero;
     duration.value = null;
     try {
-      await _player.setUrl(urlFor(reciterId, surah, ayah));
+      final local = await Downloads.localPath(reciterId, surah, ayah);
+      if (local != null) {
+        await _player.setFilePath(local);
+      } else {
+        await _player.setUrl(urlFor(reciterId, surah, ayah));
+      }
       await _player.play();
     } catch (_) {
       current.value = null;

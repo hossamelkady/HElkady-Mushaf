@@ -17,6 +17,9 @@ class Settings {
   final ValueNotifier<bool> autoNight = ValueNotifier(false);
   final ValueNotifier<int> nightStart = ValueNotifier(19);
   final ValueNotifier<int> nightEnd = ValueNotifier(6);
+  final ValueNotifier<bool> khatmaEnabled = ValueNotifier(false);
+  final ValueNotifier<int> khatmaPages = ValueNotifier(20);
+  final ValueNotifier<String> khatmaStart = ValueNotifier('');
   late final SharedPreferences _prefs;
 
   static const tafsirNames = {
@@ -40,6 +43,9 @@ class Settings {
     autoNight.value = _prefs.getBool('autoNight') ?? false;
     nightStart.value = _prefs.getInt('nightStart') ?? 19;
     nightEnd.value = _prefs.getInt('nightEnd') ?? 6;
+    khatmaEnabled.value = _prefs.getBool('khatmaEnabled') ?? false;
+    khatmaPages.value = _prefs.getInt('khatmaPages') ?? 20;
+    khatmaStart.value = _prefs.getString('khatmaStart') ?? '';
     Recitation.reciterId = reciter.value;
     Recitation.mode = audioMode.value;
   }
@@ -101,6 +107,30 @@ class Settings {
     nightEnd.value = end;
     await _prefs.setInt('nightStart', start);
     await _prefs.setInt('nightEnd', end);
+  }
+
+  Future<void> setKhatma({bool? enabled, int? pages}) async {
+    if (enabled != null) {
+      khatmaEnabled.value = enabled;
+      await _prefs.setBool('khatmaEnabled', enabled);
+      if (enabled && khatmaStart.value.isEmpty) {
+        final now = DateTime.now();
+        khatmaStart.value =
+            '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+        await _prefs.setString('khatmaStart', khatmaStart.value);
+      }
+    }
+    if (pages != null) {
+      khatmaPages.value = pages;
+      await _prefs.setInt('khatmaPages', pages);
+    }
+  }
+
+  Future<void> restartKhatma() async {
+    final now = DateTime.now();
+    khatmaStart.value =
+        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    await _prefs.setString('khatmaStart', khatmaStart.value);
   }
 
   /// The palette actually in use: the chosen one, or the night palette when
