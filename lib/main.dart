@@ -69,7 +69,7 @@ class _MushafAppState extends State<MushafApp> {
         final palette = settings.activePalette();
         final theme = Palettes.theme(palette, settings.accent.value);
         return MaterialApp(
-          title: 'المصحف',
+          title: 'آيات',
           debugShowCheckedModeBanner: false,
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar'), Locale('en')],

@@ -1,7 +1,7 @@
 name: mushaf
 description: "مصحف إلكتروني برواية حفص - نص وخط مجمع الملك فهد لطباعة المصحف الشريف"
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.5.0+7
 
 environment:
   sdk: ^3.9.0

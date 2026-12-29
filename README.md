@@ -1,4 +1,4 @@
-# HElkady-Mushaf
+# آيات — HElkady-Mushaf
 
 An electronic Mushaf (Hafs narration) for Android, built with Flutter. The King Fahd Complex mushaf text and typeface, with tafsir, search and bookmarks. Works fully offline, no ads.
 
