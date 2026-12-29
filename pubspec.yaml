@@ -1,7 +1,7 @@
 name: mushaf
 description: "مصحف إلكتروني برواية حفص - نص وخط مجمع الملك فهد لطباعة المصحف الشريف"
 publish_to: 'none'
-version: 1.1.1+3
+version: 1.2.0+4
 
 environment:
   sdk: ^3.9.0
@@ -30,3 +30,9 @@ flutter:
     - family: KfgqpcHafs
       fonts:
         - asset: assets/fonts/kfgqpc_hafs.ttf
+    - family: ScheherazadeNew
+      fonts:
+        - asset: assets/fonts/ScheherazadeNew-Regular.ttf
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

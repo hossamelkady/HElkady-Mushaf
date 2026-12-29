@@ -34,6 +34,12 @@ Future<void> _loadFonts() async {
   final hafs = FontLoader('KfgqpcHafs')
     ..addFont(rootBundle.load('assets/fonts/kfgqpc_hafs.ttf'));
   await hafs.load();
+  final scheherazade = FontLoader('ScheherazadeNew')
+    ..addFont(rootBundle.load('assets/fonts/ScheherazadeNew-Regular.ttf'));
+  await scheherazade.load();
+  final amiri = FontLoader('AmiriQuran')
+    ..addFont(rootBundle.load('assets/fonts/AmiriQuran-Regular.ttf'));
+  await amiri.load();
 }
 
 Widget _app(Widget home, {double height = 1000}) => MaterialApp(
@@ -122,6 +128,15 @@ void main() {
     await _settle(tester);
     await expectLater(find.byType(ReadingPage), matchesGoldenFile('screens/reading.png'));
 
+    // الخطوط الجديدة على صفحة القراءة
+    for (final f in ['ScheherazadeNew', 'AmiriQuran']) {
+      await settings.setFontFamily(f);
+      await tester.pumpWidget(_app(ReadingPage(settings: settings, surahId: 1)));
+      await _settle(tester);
+      await expectLater(find.byType(ReadingPage), matchesGoldenFile('screens/font_$f.png'));
+    }
+    await settings.setFontFamily('KfgqpcHafs');
+
     // شريط التشغيل الثابت أسفل صفحة القراءة
     Recitation.current.value = '2:255';
     Recitation.duration.value = const Duration(seconds: 40);
@@ -135,6 +150,9 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -700));
     await _settle(tester);
     await expectLater(find.byType(SettingsPage), matchesGoldenFile('screens/settings_audio.png'));
+    await tester.drag(find.byType(ListView), const Offset(0, -1500));
+    await _settle(tester);
+    await expectLater(find.byType(SettingsPage), matchesGoldenFile('screens/settings_theme.png'));
     await Recitation.stop();
     Recitation.current.value = null;
   });

@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'theme.dart';
 
 class Settings {
   final ValueNotifier<double> fontSize = ValueNotifier(24);
+  final ValueNotifier<double> lineHeight = ValueNotifier(2.1);
+  final ValueNotifier<String> fontFamily = ValueNotifier('KfgqpcHafs');
   final ValueNotifier<String> tafsir = ValueNotifier('muyassar');
   final ValueNotifier<String> translation = ValueNotifier('english_saheeh');
   final ValueNotifier<String> reciter = ValueNotifier('husary');
   final ValueNotifier<String> audioMode = ValueNotifier('surah');
-  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+  final ValueNotifier<String> palette = ValueNotifier('light');
+  final ValueNotifier<int> accent = ValueNotifier(0xFF1B5E20);
+  final ValueNotifier<bool> autoNight = ValueNotifier(false);
+  final ValueNotifier<int> nightStart = ValueNotifier(19);
+  final ValueNotifier<int> nightEnd = ValueNotifier(6);
   late final SharedPreferences _prefs;
 
   static const tafsirNames = {
@@ -22,18 +29,34 @@ class Settings {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     fontSize.value = _prefs.getDouble('fontSize') ?? 24;
+    lineHeight.value = _prefs.getDouble('lineHeight') ?? 2.1;
+    fontFamily.value = _prefs.getString('fontFamily') ?? 'KfgqpcHafs';
     tafsir.value = _prefs.getString('tafsir') ?? 'muyassar';
     translation.value = _prefs.getString('translation') ?? 'english_saheeh';
     reciter.value = _prefs.getString('reciter') ?? 'husary';
     audioMode.value = _prefs.getString('audioMode') ?? 'surah';
+    palette.value = _prefs.getString('palette') ?? 'light';
+    accent.value = _prefs.getInt('accent') ?? 0xFF1B5E20;
+    autoNight.value = _prefs.getBool('autoNight') ?? false;
+    nightStart.value = _prefs.getInt('nightStart') ?? 19;
+    nightEnd.value = _prefs.getInt('nightEnd') ?? 6;
     Recitation.reciterId = reciter.value;
     Recitation.mode = audioMode.value;
-    themeMode.value = ThemeMode.values[_prefs.getInt('themeMode') ?? 0];
   }
 
   Future<void> setFontSize(double v) async {
     fontSize.value = v;
     await _prefs.setDouble('fontSize', v);
+  }
+
+  Future<void> setLineHeight(double v) async {
+    lineHeight.value = v;
+    await _prefs.setDouble('lineHeight', v);
+  }
+
+  Future<void> setFontFamily(String v) async {
+    fontFamily.value = v;
+    await _prefs.setString('fontFamily', v);
   }
 
   Future<void> setTafsir(String v) async {
@@ -58,9 +81,38 @@ class Settings {
     await _prefs.setString('audioMode', v);
   }
 
-  Future<void> setThemeMode(ThemeMode v) async {
-    themeMode.value = v;
-    await _prefs.setInt('themeMode', v.index);
+  Future<void> setPalette(String v) async {
+    palette.value = v;
+    await _prefs.setString('palette', v);
+  }
+
+  Future<void> setAccent(int v) async {
+    accent.value = v;
+    await _prefs.setInt('accent', v);
+  }
+
+  Future<void> setAutoNight(bool v) async {
+    autoNight.value = v;
+    await _prefs.setBool('autoNight', v);
+  }
+
+  Future<void> setNightWindow(int start, int end) async {
+    nightStart.value = start;
+    nightEnd.value = end;
+    await _prefs.setInt('nightStart', start);
+    await _prefs.setInt('nightEnd', end);
+  }
+
+  /// The palette actually in use: the chosen one, or the night palette when
+  /// automatic night mode is on and the clock is inside the night window.
+  Palette activePalette({DateTime? now}) {
+    final chosen = Palettes.byId(palette.value);
+    if (!autoNight.value) return chosen;
+    final hour = (now ?? DateTime.now()).hour;
+    final start = nightStart.value;
+    final end = nightEnd.value;
+    final inNight = start <= end ? (hour >= start && hour < end) : (hour >= start || hour < end);
+    return inNight ? Palettes.byId('night') : chosen;
   }
 
   List<String> get bookmarks => _prefs.getStringList('bookmarks') ?? [];

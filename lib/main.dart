@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'content.dart';
 import 'data.dart';
+import 'hadiths_page.dart';
 import 'settings.dart';
 import 'surah_index_page.dart';
 import 'search_page.dart';
 import 'bookmarks_page.dart';
 import 'settings_page.dart';
-import 'content.dart';
-import 'hadiths_page.dart';
+import 'theme.dart';
 
 void main() {
   runApp(const MushafApp());
@@ -22,6 +25,7 @@ class MushafApp extends StatefulWidget {
 class _MushafAppState extends State<MushafApp> {
   final Settings settings = Settings();
   bool _ready = false;
+  Timer? _clock;
 
   @override
   void initState() {
@@ -34,6 +38,16 @@ class _MushafAppState extends State<MushafApp> {
     ]).then((_) {
       if (mounted) setState(() => _ready = true);
     });
+    // Automatic night mode follows the clock, so re-check it every minute.
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted && settings.autoNight.value) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
   }
 
   @override
@@ -47,23 +61,28 @@ class _MushafAppState extends State<MushafApp> {
         ),
       );
     }
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: settings.themeMode,
-      builder: (context, mode, _) => MaterialApp(
-        title: 'المصحف',
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        theme: ThemeData(colorSchemeSeed: const Color(0xFF1B5E20), brightness: Brightness.light, useMaterial3: true),
-        darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF1B5E20), brightness: Brightness.dark, useMaterial3: true),
-        themeMode: mode,
-        home: HomePage(settings: settings),
-      ),
+    final repaint = Listenable.merge([settings.palette, settings.accent, settings.autoNight]);
+    return AnimatedBuilder(
+      animation: repaint,
+      builder: (context, _) {
+        final palette = settings.activePalette();
+        final theme = Palettes.theme(palette, settings.accent.value);
+        return MaterialApp(
+          title: 'المصحف',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: theme,
+          darkTheme: theme,
+          themeMode: ThemeMode.light,
+          home: HomePage(settings: settings),
+        );
+      },
     );
   }
 }

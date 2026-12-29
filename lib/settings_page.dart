@@ -4,6 +4,7 @@ import 'audio.dart';
 import 'content.dart';
 import 'settings.dart';
 import 'sources_page.dart';
+import 'theme.dart';
 
 class SettingsPage extends StatelessWidget {
   final Settings settings;
@@ -109,17 +110,127 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
-          Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: settings.themeMode,
-            builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('تلقائي'), icon: Icon(Icons.brightness_auto)),
-                ButtonSegment(value: ThemeMode.light, label: Text('فاتح'), icon: Icon(Icons.light_mode)),
-                ButtonSegment(value: ThemeMode.dark, label: Text('داكن'), icon: Icon(Icons.dark_mode)),
+          Text('الخط المصحفي', style: Theme.of(context).textTheme.titleMedium),
+          ValueListenableBuilder<String>(
+            valueListenable: settings.fontFamily,
+            builder: (context, current, _) => Column(
+              children: MushafFonts.all.entries
+                  .map((e) => RadioListTile<String>(
+                        value: e.key,
+                        groupValue: current,
+                        title: Text(e.value, style: TextStyle(fontFamily: e.key, fontSize: 20)),
+                        onChanged: (v) => settings.setFontFamily(v!),
+                      ))
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text('المسافة بين السطور', style: Theme.of(context).textTheme.titleMedium),
+          ValueListenableBuilder<double>(
+            valueListenable: settings.lineHeight,
+            builder: (context, lh, _) => Column(
+              children: [
+                Slider(
+                  value: lh,
+                  min: 1.6,
+                  max: 3.0,
+                  divisions: 14,
+                  label: lh.toStringAsFixed(1),
+                  onChanged: (v) => settings.setLineHeight(v),
+                ),
+                Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: settings.fontFamily.value, fontSize: 22, height: lh)),
               ],
-              selected: {mode},
-              onSelectionChanged: (s) => settings.setThemeMode(s.first),
+            ),
+          ),
+          const Divider(height: 32),
+          Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          ValueListenableBuilder<String>(
+            valueListenable: settings.palette,
+            builder: (context, current, _) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: Palettes.all
+                  .map((p) => ChoiceChip(
+                        label: Text(p.name),
+                        selected: current == p.id,
+                        onSelected: (_) => settings.setPalette(p.id),
+                      ))
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('لون التمييز', style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          ValueListenableBuilder<int>(
+            valueListenable: settings.accent,
+            builder: (context, current, _) => Wrap(
+              spacing: 10,
+              children: Palettes.accents
+                  .map((c) => InkWell(
+                        onTap: () => settings.setAccent(c),
+                        child: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: Color(c),
+                          child: current == c
+                              ? const Icon(Icons.check, size: 18, color: Colors.white)
+                              : null,
+                        ),
+                      ))
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<bool>(
+            valueListenable: settings.autoNight,
+            builder: (context, auto, _) => Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: auto,
+                  title: const Text('وضع ليلي تلقائي حسب الوقت'),
+                  subtitle: ValueListenableBuilder<int>(
+                    valueListenable: settings.nightStart,
+                    builder: (context, start, _) => ValueListenableBuilder<int>(
+                      valueListenable: settings.nightEnd,
+                      builder: (context, end, _) => Text('من ${_hh(start)} إلى ${_hh(end)}'),
+                    ),
+                  ),
+                  onChanged: (v) => settings.setAutoNight(v),
+                ),
+                if (auto)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final t = await showTimePicker(
+                                context: context, initialTime: TimeOfDay(hour: settings.nightStart.value, minute: 0));
+                            if (t != null) {
+                              await settings.setNightWindow(t.hour, settings.nightEnd.value);
+                            }
+                          },
+                          child: const Text('بداية الليل'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final t = await showTimePicker(
+                                context: context, initialTime: TimeOfDay(hour: settings.nightEnd.value, minute: 0));
+                            if (t != null) {
+                              await settings.setNightWindow(settings.nightStart.value, t.hour);
+                            }
+                          },
+                          child: const Text('نهاية الليل'),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
           const Divider(height: 32),
@@ -138,7 +249,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SelectableText(
-            'HElkady-Mushaf v1.1.1\n\n'
+            'HElkady-Mushaf v1.2.0\n\n'
             'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
             'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
             style: TextStyle(fontSize: 13, height: 1.8),
@@ -147,4 +258,9 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+String _hh(int hour) {
+  final h = hour % 12 == 0 ? 12 : hour % 12;
+  return '$h ${hour < 12 ? 'ص' : 'م'}';
 }

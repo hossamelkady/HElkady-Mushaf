@@ -75,7 +75,10 @@ class _ReadingPageState extends State<ReadingPage> {
         children: [
           Text('سُورَةُ ${s.nameAr}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'KfgqpcHafs', fontSize: 30, color: Theme.of(context).colorScheme.primary)),
+              style: TextStyle(
+                  fontFamily: widget.settings.fontFamily.value,
+                  fontSize: 30,
+                  color: Theme.of(context).colorScheme.primary)),
           Text('${s.revelation} • ${s.ayahs} آية', style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
@@ -110,9 +113,15 @@ class _ReadingPageState extends State<ReadingPage> {
         ],
       ),
       bottomNavigationBar: MiniPlayer(settings: widget.settings),
-      body: ValueListenableBuilder<double>(
-        valueListenable: widget.settings.fontSize,
-        builder: (context, size, _) => ScrollablePositionedList.builder(
+      body: AnimatedBuilder(
+        animation: Listenable.merge([
+          widget.settings.fontSize,
+          widget.settings.lineHeight,
+          widget.settings.fontFamily,
+        ]),
+        builder: (context, _) {
+          final size = widget.settings.fontSize.value;
+          return ScrollablePositionedList.builder(
           itemScrollController: _scrollController,
           itemCount: _pages.length,
           itemBuilder: (context, i) {
@@ -133,12 +142,20 @@ class _ReadingPageState extends State<ReadingPage> {
                     if (widget.surahId != 1 && widget.surahId != 9)
                       Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontFamily: 'KfgqpcHafs', fontSize: size, height: 2, color: Theme.of(context).colorScheme.primary)),
+                          style: TextStyle(
+                              fontFamily: widget.settings.fontFamily.value,
+                              fontSize: size,
+                              height: widget.settings.lineHeight.value,
+                              color: Theme.of(context).colorScheme.primary)),
                     const SizedBox(height: 8),
                   ],
                   Text.rich(
                     TextSpan(
-                      style: TextStyle(fontFamily: 'KfgqpcHafs', fontSize: size, height: 2.1, color: Theme.of(context).colorScheme.onSurface),
+                      style: TextStyle(
+                          fontFamily: widget.settings.fontFamily.value,
+                          fontSize: size,
+                          height: widget.settings.lineHeight.value,
+                          color: Theme.of(context).colorScheme.onSurface),
                       children: spans,
                     ),
                     textAlign: TextAlign.justify,
@@ -151,7 +168,8 @@ class _ReadingPageState extends State<ReadingPage> {
               ),
             );
           },
-        ),
+          );
+        },
       ),
     );
   }
