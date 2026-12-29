@@ -4,6 +4,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import 'audio.dart';
 import 'ayah_sheet.dart';
+import 'mini_player.dart';
 import 'data.dart';
 import 'settings.dart';
 import 'sources_page.dart';
@@ -89,6 +90,18 @@ class _ReadingPageState extends State<ReadingPage> {
         title: Text('سورة ${s.nameAr}'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.play_arrow),
+            tooltip: 'تشغيل السورة',
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await Recitation.playSurah(widget.surahId);
+              } on RecitationError catch (e) {
+                messenger.showSnackBar(SnackBar(content: Text(e.message)));
+              }
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'المصادر والحقوق',
             onPressed: () => Navigator.of(context)
@@ -96,31 +109,7 @@ class _ReadingPageState extends State<ReadingPage> {
           ),
         ],
       ),
-      bottomNavigationBar: ValueListenableBuilder<String?>(
-        valueListenable: Recitation.current,
-        builder: (context, playing, _) {
-          if (playing == null) return const SizedBox.shrink();
-          final parts = playing.split(':');
-          final surah = QuranData.surah(int.parse(parts[0]));
-          return Material(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            child: SafeArea(
-              top: false,
-              child: ListTile(
-                leading: const Icon(Icons.graphic_eq),
-                title: Text('تلاوة: ${surah.nameAr} — آية ${parts[1]}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: const Text(Recitation.reciter, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: IconButton(
-                  icon: const Icon(Icons.stop_circle_outlined),
-                  tooltip: 'إيقاف',
-                  onPressed: () => Recitation.stop(),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+      bottomNavigationBar: MiniPlayer(settings: widget.settings),
       body: ValueListenableBuilder<double>(
         valueListenable: widget.settings.fontSize,
         builder: (context, size, _) => ScrollablePositionedList.builder(

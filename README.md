@@ -24,7 +24,7 @@ An electronic Mushaf (Hafs narration) for Android, built with Flutter. The King 
 - Fully offline: the text, tafsir and font are bundled with the app
 - Translations of the meanings in six languages from QuranEnc (English, French, Spanish, German, Turkish, Urdu), each pinned to its own edition version
 - Hadith library from HadeethEnc: 3582 hadiths in 493 chapters, Arabic text with grade, attribution (takhrij), explanation and references, searchable and offline
-- Per-ayah recitation by Sheikh Mahmoud Khalil Al-Husary, streamed on demand (nothing bundled)
+- Per-ayah recitation streamed on demand (nothing bundled) from five reciters — Al-Husary, Al-Minshawi, Abdul Basit, Alafasy, As-Sudais — with a fixed mini player (play/pause, previous/next, progress, reciter picker) and a whole-surah mode
 - «Sources and rights» screen: QuranEnc, HadeethEnc, IslamHouse, the KFGQPC text and typeface, tafsir.app and the recitation, with the version of every translation
 
 
@@ -39,7 +39,7 @@ An electronic Mushaf (Hafs narration) for Android, built with Flutter. The King 
 - يعمل بدون نت: النص والتفاسير والخط موجودين جوه التطبيق
 - ترجمات معاني القرآن بست لغات من QuranEnc (إنجليزي، فرنسي، إسباني، ألماني، تركي، أردو)، كل ترجمة بإصدارها المثبّت
 - مكتبة أحاديث من HadeethEnc: ٣٥٨٢ حديثًا في ٤٩٣ بابًا، بالمتن والدرجة والتخريج والشرح والمراجع، مع بحث وتصفّح، وتعمل أوفلاين
-- تلاوة آية بآية بصوت الشيخ محمود خليل الحصري، تُبثّ عند الطلب (غير مضمّنة في التطبيق)
+- تلاوة آية بآية من خمسة قرّاء (الحصري، المنشاوي، عبد الباسط، العفاسي، السديس)، تُبثّ عند الطلب (غير مضمّنة في التطبيق)، مع بلاير ثابت فيه تشغيل/إيقاف والسابق والتالي وشريط تقدّم واختيار القارئ، ووضع «السورة كاملة»
 - شاشة «المصادر والحقوق»: QuranEnc وHadeethEnc وIslamHouse ونص وخط مجمع الملك فهد وtafsir.app والتلاوة، مع إصدار كل ترجمة
 
 
@@ -58,7 +58,7 @@ Golden tests: `flutter test` renders mushaf pages and compares them with the ref
 - Translations of the meanings: QuranEnc.com, used unaltered with the source named, each edition pinned to the version recorded in `assets/data/translations/index.json`
 - Hadiths: HadeethEnc.com, Arabic original with grade and attribution, credited in the app
 - Tafsirs: tafsir.app
-- Recitation: Sheikh Mahmoud Khalil Al-Husary (murattal), files from the freely distributed EveryAyah collection
+- Recitation: Al-Husary, Al-Minshawi, Abdul Basit, Alafasy and As-Sudais, files from the freely distributed EveryAyah collection, each reciter named on the sources screen
 - The app shows all of this on its «المصادر والحقوق» screen; `tool/fetch_content.py` rebuilds the bundled data from the two APIs and pins the versions.
 
 ## Data and font

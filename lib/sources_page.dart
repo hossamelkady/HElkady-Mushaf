@@ -58,12 +58,13 @@ class SourcesPage extends StatelessWidget {
               const _Row('الموقع', '${Hadiths.sourceHome}\n${Hadiths.sourceUrl}'),
             ],
           ),
-          const _Section(
+          _Section(
             title: 'التلاوة الصوتية',
             rows: [
-              _Row('القارئ', '${Recitation.reciter} • ${Recitation.quality}'),
-              _Row('المصدر', Recitation.licenseNote),
-              _Row('الموقع', '${Recitation.sourceUrl}\nمثال: https://everyayah.com/data/Husary_64kbps/001001.mp3'),
+              for (final r in Recitation.reciters) _Row(r.name, '${r.quality} • ${Recitation.sourceName}'),
+              const _Row('المصدر', Recitation.licenseNote),
+              const _Row('الموقع',
+                  '${Recitation.sourceUrl}\nمثال: https://everyayah.com/data/Husary_64kbps/001001.mp3'),
             ],
           ),
           const _Section(

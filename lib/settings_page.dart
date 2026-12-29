@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'audio.dart';
 import 'content.dart';
 import 'settings.dart';
 import 'sources_page.dart';
@@ -54,6 +55,40 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
+          Text('القارئ', style: Theme.of(context).textTheme.titleMedium),
+          Text('التلاوات من مجموعة EveryAyah المجانية، وتُبثّ عند الطلب.',
+              style: Theme.of(context).textTheme.bodySmall),
+          ValueListenableBuilder<String>(
+            valueListenable: settings.reciter,
+            builder: (context, current, _) => Column(
+              children: Recitation.reciters
+                  .map((r) => RadioListTile<String>(
+                        value: r.id,
+                        groupValue: current,
+                        title: Text(r.name),
+                        subtitle: Text(r.quality),
+                        onChanged: (v) async {
+                          await settings.setReciter(v!);
+                          await Recitation.setReciter(v);
+                        },
+                      ))
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text('طريقة التشغيل', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          ValueListenableBuilder<String>(
+            valueListenable: settings.audioMode,
+            builder: (context, mode, _) => SegmentedButton<String>(
+              segments: Recitation.modes.entries
+                  .map((e) => ButtonSegment(value: e.key, label: Text(e.value)))
+                  .toList(),
+              selected: {mode},
+              onSelectionChanged: (s) => settings.setAudioMode(s.first),
+            ),
+          ),
+          const Divider(height: 32),
           Text('حجم خط المصحف', style: Theme.of(context).textTheme.titleMedium),
           ValueListenableBuilder<double>(
             valueListenable: settings.fontSize,
@@ -103,7 +138,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SelectableText(
-            'HElkady-Mushaf v1.1.0\n\n'
+            'HElkady-Mushaf v1.1.1\n\n'
             'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
             'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
             style: TextStyle(fontSize: 13, height: 1.8),

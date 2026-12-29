@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mushaf/audio.dart';
 import 'package:mushaf/ayah_sheet.dart';
 import 'package:mushaf/content.dart';
 import 'package:mushaf/data.dart';
@@ -27,6 +28,9 @@ Future<void> _loadFonts() async {
     ..addFont(_font('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
     ..addFont(_font('/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf'));
   await ui.load();
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(_font('/tmp/toolchain/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
   final hafs = FontLoader('KfgqpcHafs')
     ..addFont(rootBundle.load('assets/fonts/kfgqpc_hafs.ttf'));
   await hafs.load();
@@ -117,5 +121,21 @@ void main() {
     await tester.pumpWidget(_app(ReadingPage(settings: settings, surahId: 1)));
     await _settle(tester);
     await expectLater(find.byType(ReadingPage), matchesGoldenFile('screens/reading.png'));
+
+    // شريط التشغيل الثابت أسفل صفحة القراءة
+    Recitation.current.value = '2:255';
+    Recitation.duration.value = const Duration(seconds: 40);
+    Recitation.position.value = const Duration(seconds: 12);
+    Recitation.playing.value = true;
+    await tester.pumpWidget(_app(ReadingPage(settings: settings, surahId: 2)));
+    await _settle(tester);
+    await expectLater(find.byType(ReadingPage), matchesGoldenFile('screens/reading_player.png'));
+    await tester.pumpWidget(_app(SettingsPage(settings: settings)));
+    await _settle(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await _settle(tester);
+    await expectLater(find.byType(SettingsPage), matchesGoldenFile('screens/settings_audio.png'));
+    await Recitation.stop();
+    Recitation.current.value = null;
   });
 }

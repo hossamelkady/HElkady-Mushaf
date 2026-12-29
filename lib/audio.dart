@@ -3,57 +3,97 @@ import 'package:just_audio/just_audio.dart';
 
 import 'data.dart';
 
+/// One reciter available on EveryAyah, addressed by its folder on the server.
+class Reciter {
+  final String id, name, folder, quality;
+  const Reciter(this.id, this.name, this.folder, this.quality);
+}
+
 /// Per-ayah recitation streamed from the EveryAyah collection.
 ///
 /// Nothing is bundled: an ayah is fetched when the reader asks for it, so the
 /// app stays small and the APK carries no audio rights beyond the source note
 /// shown on the «المصادر والحقوق» screen.
 class Recitation {
-  static const reciter = 'الشيخ محمود خليل الحصري — مرتّل';
-  static const quality = 'MP3 64kbps';
   static const sourceName = 'EveryAyah.com';
   static const sourceUrl = 'https://everyayah.com/';
   static const licenseNote =
-      'ملفات التلاوة تُبثّ عند الطلب من مجموعة EveryAyah المجانية، ولا تُضمَّن في التطبيق. حقوق التلاوة والتسجيل لأصحابها.';
-  static const _base = 'https://everyayah.com/data/Husary_64kbps/';
+      'ملفات التلاوة تُبثّ عند الطلب من مجموعة EveryAyah المجانية، ولا تُضمَّن في التطبيق. حقوق كل تلاوة وتسجيلها لأصحابها.';
+
+  static const reciters = <Reciter>[
+    Reciter('husary', 'الشيخ محمود خليل الحصري', 'Husary_64kbps', 'مرتّل • 64kbps'),
+    Reciter('minshawy', 'الشيخ محمد صديق المنشاوي', 'Minshawy_Murattal_128kbps', 'مرتّل • 128kbps'),
+    Reciter('basit', 'الشيخ عبد الباسط عبد الصمد', 'Abdul_Basit_Murattal_64kbps', 'مرتّل • 64kbps'),
+    Reciter('alafasy', 'الشيخ مشاري العفاسي', 'Alafasy_64kbps', '64kbps'),
+    Reciter('sudais', 'الشيخ عبد الرحمن السديس', 'Abdurrahmaan_As-Sudais_64kbps', '64kbps'),
+  ];
+
+  /// 'surah' keeps playing ayah after ayah; 'ayah' stops at the end of one ayah.
+  static const modes = {'surah': 'السورة كاملة', 'ayah': 'آية بآية'};
 
   static final AudioPlayer _player = AudioPlayer();
 
+  static Reciter reciterById(String id) =>
+      reciters.firstWhere((r) => r.id == id, orElse: () => reciters.first);
+
+  static String urlFor(String reciterId, int surah, int ayah) {
+    final r = reciterById(reciterId);
+    return 'https://everyayah.com/data/${r.folder}/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
+  }
+
   /// 'surah:ayah' of the ayah being played, or null when idle.
   static final ValueNotifier<String?> current = ValueNotifier(null);
+  static final ValueNotifier<bool> playing = ValueNotifier(false);
   static final ValueNotifier<bool> buffering = ValueNotifier(false);
-  static bool _wired = false;
+  static final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);
+  static final ValueNotifier<Duration?> duration = ValueNotifier(null);
 
-  static String urlFor(int surah, int ayah) =>
-      '$_base${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
+  /// Read by the auto-advance listener; kept in sync with the saved setting.
+  static String mode = 'surah';
+  static String reciterId = 'husary';
+  static bool _wired = false;
 
   static void _wire() {
     if (_wired) return;
     _wired = true;
-    _player.processingStateStream.listen((state) {
-      if (state != ProcessingState.completed) return;
-      final parts = (current.value ?? '').split(':');
-      if (parts.length == 2) {
-        final s = int.parse(parts[0]);
-        final a = int.parse(parts[1]);
-        final next = QuranData.ofSurah(s).where((x) => x.a > a).toList();
-        if (next.isNotEmpty) {
-          play(s, next.first.a);
-          return;
-        }
-      }
-      stop();
+    _player.playerStateStream.listen((state) {
+      playing.value = state.playing && state.processingState != ProcessingState.completed;
+      if (state.processingState == ProcessingState.completed) _onCompleted();
     });
+    _player.positionStream.listen((p) => position.value = p);
+    _player.durationStream.listen((d) => duration.value = d);
+  }
+
+  static void _onCompleted() {
+    if (mode == 'ayah') {
+      stop();
+      return;
+    }
+    final parts = (current.value ?? '').split(':');
+    if (parts.length != 2) {
+      stop();
+      return;
+    }
+    final s = int.parse(parts[0]);
+    final a = int.parse(parts[1]);
+    final next = QuranData.ofSurah(s).where((x) => x.a > a).toList();
+    if (next.isEmpty) {
+      stop();
+      return;
+    }
+    play(s, next.first.a);
   }
 
   static Future<void> play(int surah, int ayah) async {
     _wire();
     buffering.value = true;
     current.value = '$surah:$ayah';
+    position.value = Duration.zero;
+    duration.value = null;
     try {
-      await _player.setUrl(urlFor(surah, ayah));
+      await _player.setUrl(urlFor(reciterId, surah, ayah));
       await _player.play();
-    } catch (e) {
+    } catch (_) {
       current.value = null;
       buffering.value = false;
       throw RecitationError('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.');
@@ -61,17 +101,68 @@ class Recitation {
     buffering.value = false;
   }
 
-  static Future<void> stop() async {
-    current.value = null;
-    buffering.value = false;
-    await _player.stop();
+  /// Plays a whole surah from [fromAyah] to its end.
+  static Future<void> playSurah(int surah, {int fromAyah = 1}) async {
+    mode = 'surah';
+    await play(surah, fromAyah);
   }
 
   static Future<void> toggle(int surah, int ayah) async {
     if (current.value == '$surah:$ayah') {
-      await stop();
+      if (playing.value) {
+        await pause();
+      } else {
+        await resume();
+      }
     } else {
       await play(surah, ayah);
+    }
+  }
+
+  static Future<void> pause() => _player.pause();
+
+  static Future<void> resume() => _player.play();
+
+  static Future<void> stop() async {
+    current.value = null;
+    playing.value = false;
+    buffering.value = false;
+    position.value = Duration.zero;
+    duration.value = null;
+    await _player.stop();
+  }
+
+  static Future<void> next() async {
+    final parts = (current.value ?? '').split(':');
+    if (parts.length != 2) return;
+    final s = int.parse(parts[0]);
+    final a = int.parse(parts[1]);
+    final rest = QuranData.ofSurah(s).where((x) => x.a > a).toList();
+    if (rest.isNotEmpty) await play(s, rest.first.a);
+  }
+
+  static Future<void> previous() async {
+    final parts = (current.value ?? '').split(':');
+    if (parts.length != 2) return;
+    final s = int.parse(parts[0]);
+    final a = int.parse(parts[1]);
+    final before = QuranData.ofSurah(s).where((x) => x.a < a).toList();
+    if (before.isNotEmpty) await play(s, before.last.a);
+  }
+
+  /// [fraction] of the current ayah, from the progress bar.
+  static Future<void> seekFraction(double fraction) async {
+    final d = duration.value;
+    if (d == null) return;
+    final ms = (d.inMilliseconds * fraction.clamp(0.0, 1.0)).round();
+    await _player.seek(Duration(milliseconds: ms));
+  }
+
+  static Future<void> setReciter(String id) async {
+    reciterId = id;
+    final parts = (current.value ?? '').split(':');
+    if (parts.length == 2 && current.value != null) {
+      await play(int.parse(parts[0]), int.parse(parts[1]));
     }
   }
 }
