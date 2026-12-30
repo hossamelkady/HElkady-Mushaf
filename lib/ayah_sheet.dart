@@ -23,6 +23,28 @@ class AyahSheet extends StatefulWidget {
 class _AyahSheetState extends State<AyahSheet> {
   late bool _bookmarked = widget.settings.isBookmarked(widget.ayah.s, widget.ayah.a);
 
+  void _showFootnotes(List<Footnote> notes) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('هوامش الآية'),
+        content: SizedBox(
+          width: 420,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: notes.length,
+            separatorBuilder: (_, __) => const Divider(height: 16),
+            itemBuilder: (context, i) => Text('${notes[i].n}. ${notes[i].text}',
+                style: const TextStyle(fontSize: 14, height: 1.7)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إغلاق')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editNote() async {
     final ayah = widget.ayah;
     final controller = TextEditingController(text: widget.settings.note(ayah.s, ayah.a) ?? '');
@@ -194,6 +216,24 @@ class _AyahSheetState extends State<AyahSheet> {
                       ],
                     );
                   },
+                ),
+                ValueListenableBuilder<String>(
+                  valueListenable: widget.settings.translation,
+                  builder: (context, key, _) => FutureBuilder<List<Footnote>>(
+                    future: Translations.footnotesOf(key, ayah.s, ayah.a),
+                    builder: (context, snap) {
+                      final notes = snap.data ?? const <Footnote>[];
+                      if (notes.isEmpty) return const SizedBox.shrink();
+                      return Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.sticky_note_2_outlined),
+                          label: Text('الهوامش (${notes.length})'),
+                          onPressed: () => _showFootnotes(notes),
+                        ),
+                      );
+                    },
+                  ),
                 ),
                 const Divider(height: 28),
               ],

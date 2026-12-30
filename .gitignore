@@ -53,3 +53,9 @@ android/.kotlin/
 test/failures/
 tool/.cache/
 android/key.properties
+
+# Content fetched at build time by tool/fetch_content.py. The app bundles the
+# generated files in the APK, but the repository does not carry them, so every
+# build pulls the latest corrections from QuranEnc and HadeethEnc.
+assets/data/translations/*.json.gz
+assets/data/hadiths.json.gz

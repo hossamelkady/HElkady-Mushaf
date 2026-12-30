@@ -29,7 +29,9 @@ class SourcesPage extends StatelessWidget {
             title: 'IslamHouse — إسلام هاوس',
             rows: [
               _Row('الجهة',
-                  'موقع IslamHouse هو الجهة التي تقدّم خدمتي QuranEnc وHadeethEnc اللتين يأتي منهما محتوى هذا التطبيق، ويعرض محتواه مجانًا بلغات كثيرة.'),
+                  'موقع IslamHouse لنشر المحتوى الإسلامي بلغات كثيرة، ومنه تُنشر نسخ QuranEnc وHadeethEnc.'),
+              _Row('الإشراف',
+                  'QuranEnc وHadeethEnc بإشراف جمعية الدعوة بالربوة وجمعية خدمة المحتوى الإسلامي باللغات.'),
               _Row('الموقع', 'https://islamhouse.com/ar/'),
             ],
           ),

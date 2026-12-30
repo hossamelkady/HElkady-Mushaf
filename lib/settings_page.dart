@@ -440,7 +440,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SelectableText(
-            'آيات v2.1.0\n\n'
+            'آيات v2.2.0\n\n'
             'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
             'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
             style: TextStyle(fontSize: 13, height: 1.8),

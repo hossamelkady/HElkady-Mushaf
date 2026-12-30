@@ -49,6 +49,23 @@ QURANENC_SQLITE = "https://quranenc.com/downloads/sqlite/{key}.zip"
 HADEETHENC_SQLITE = "https://hadeethenc.com/en/browse/download/ar/sqlite"
 
 FOOTNOTE_MARK = re.compile(r"\[\d+\]")
+# A footnote row in the QuranEnc sqlite looks like "[2]- the text of the note".
+FOOTNOTE_ROW = re.compile(r"\[(\d+)\]\s*-\s*")
+
+
+def parse_footnotes(raw):
+    """QuranEnc ships footnotes as "[n]- text" rows; keep them numbered."""
+    if not raw:
+        return []
+    parts = FOOTNOTE_ROW.split(raw)
+    out = []
+    # split() yields [before, n1, text1, n2, text2, ...]
+    for i in range(1, len(parts) - 1, 2):
+        num = parts[i].strip()
+        text = parts[i + 1].strip()
+        if num.isdigit() and text:
+            out.append([int(num), text])
+    return out
 
 
 def fetch(url, dest):
@@ -70,7 +87,19 @@ def write_gz(path, obj):
 
 
 def build_translations():
+    # The update policy: the list endpoint carries the current version of every
+    # edition. When it differs from the version this repo last recorded, the
+    # cached download is dropped and the edition is fetched again, so a build
+    # always carries the latest published corrections.
     list_path = fetch(QURANENC_LIST, os.path.join(CACHE, "quranenc_list_ar.json"))
+    previous = {}
+    index_path = os.path.join(DATA, "translations", "index.json")
+    if os.path.exists(index_path):
+        try:
+            with open(index_path, encoding="utf-8") as f:
+                previous = {t["key"]: t.get("version") for t in json.load(f)["translations"]}
+        except Exception:
+            previous = {}
     with open(list_path, encoding="utf-8") as f:
         lst = json.load(f)
     by_key = {t["key"]: t for t in lst["translations"]}
@@ -79,6 +108,12 @@ def build_translations():
         meta = by_key.get(key)
         if meta is None:
             sys.exit(f"QuranEnc no longer lists translation '{key}'")
+        if previous.get(key) not in (None, meta["version"]):
+            print(f"  {key}: version {previous.get(key)} -> {meta['version']}, fetching again")
+            for stale in (key + ".zip", key + ".sqlite"):
+                path = os.path.join(CACHE, stale)
+                if os.path.exists(path):
+                    os.remove(path)
         zip_path = fetch(QURANENC_SQLITE.format(key=key), os.path.join(CACHE, key + ".zip"))
         db_path = os.path.join(CACHE, key + ".sqlite")
         if not os.path.exists(db_path):
@@ -88,12 +123,20 @@ def build_translations():
                 sys.exit(f"unexpected archive layout for {key}")
         con = sqlite3.connect(db_path)
         out = {}
-        for sura, aya, text in con.execute(
-                "select sura, aya, translation from translations order by sura, aya"):
+        notes = {}
+        for sura, aya, text, footnotes in con.execute(
+                "select sura, aya, translation, footnotes from translations order by sura, aya"):
             text = FOOTNOTE_MARK.sub("", text or "").strip()
             out.setdefault(str(sura), {})[str(aya)] = text
+            # The numbers are hidden in the reading text, but their text is kept
+            # so the reader can reach it from the ayah card.
+            parsed = parse_footnotes(footnotes)
+            if parsed:
+                notes.setdefault(str(sura), {})[str(aya)] = parsed
         con.close()
         raw, gz = write_gz(os.path.join(DATA, "translations", key + ".json.gz"), out)
+        notes_raw, notes_gz = write_gz(os.path.join(DATA, "translations", key + ".notes.json.gz"), notes)
+        note_count = sum(len(v) for v in notes.values())
         index.append({
             "key": key,
             "title": meta["title"],
@@ -105,12 +148,14 @@ def build_translations():
             "ayat": sum(len(v) for v in out.values()),
             "url": f"https://quranenc.com/ar/browse/{key}",
         })
-        print(f"  {key}: {sum(len(v) for v in out.values())} ayat, {raw//1024} KB -> {gz//1024} KB gz, v{meta['version']}")
+        print(f"  {key}: {sum(len(v) for v in out.values())} ayat, {raw//1024} KB -> {gz//1024} KB gz, "
+              f"{note_count} ayat with footnotes, v{meta['version']}")
 
     doc = {
         "source": "QuranEnc.com",
         "source_url": "https://quranenc.com/en/home/api",
-        "source_note": "ترجمات معاني القرآن الكريم من موقع QuranEnc — مجمع الملك فهد لطباعة المصحف الشريف",
+        "source_note": ("ترجمات معاني القرآن الكريم من موقع QuranEnc، "
+                        "وهو بإشراف جمعية الدعوة بالربوة وجمعية خدمة المحتوى الإسلامي باللغات"),
         "generated": time.strftime("%Y-%m-%d"),
         "translations": index,
     }
@@ -119,7 +164,32 @@ def build_translations():
     print(f"  index: {len(index)} translations")
 
 
+def remote_modified(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD",
+                                     headers={"User-Agent": "HElkady-Mushaf/build"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.headers.get("Last-Modified")
+    except Exception:
+        return None
+
+
 def build_hadiths():
+    # Same update policy as the translations: when HadeethEnc publishes a newer
+    # archive than the one this repo recorded, drop the cache and fetch it again.
+    stamp_path = os.path.join(CACHE, "hadeethenc_stamp.txt")
+    modified = remote_modified(HADEETHENC_SQLITE)
+    recorded = open(stamp_path).read().strip() if os.path.exists(stamp_path) else None
+    if modified and recorded and modified != recorded:
+        print(f"  hadiths: new archive ({recorded} -> {modified}), fetching again")
+        for stale in ("hadeethenc_ar.zip", "hadeethenc_ar.sqlite"):
+            path = os.path.join(CACHE, stale)
+            if os.path.exists(path):
+                os.remove(path)
+    if modified:
+        os.makedirs(CACHE, exist_ok=True)
+        with open(stamp_path, "w") as f:
+            f.write(modified)
     zip_path = fetch(HADEETHENC_SQLITE, os.path.join(CACHE, "hadeethenc_ar.zip"))
     db_path = os.path.join(CACHE, "hadeethenc_ar.sqlite")
     if not os.path.exists(db_path):

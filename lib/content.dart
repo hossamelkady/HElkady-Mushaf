@@ -17,6 +17,13 @@ class TranslationInfo {
   String get label => '$title — v$version';
 }
 
+/// One footnote of a translated ayah, with the number the source gave it.
+class Footnote {
+  final int n;
+  final String text;
+  const Footnote(this.n, this.text);
+}
+
 class Translations {
   static const sourceName = 'QuranEnc.com';
   static const sourceUrl = 'https://quranenc.com/en/home/api';
@@ -28,6 +35,7 @@ class Translations {
   static List<TranslationInfo> list = [];
   static bool loaded = false;
   static final Map<String, Map<String, Map<String, String>>> _cache = {};
+  static final Map<String, Map<String, Map<String, List<Footnote>>>> _notes = {};
 
   static Future<void> loadIndex() async {
     if (loaded) return;
@@ -66,6 +74,30 @@ class Translations {
           MapEntry(k, (v as Map<String, dynamic>).map((k2, v2) => MapEntry(k2, v2.toString()))));
     }
     return _cache[key]![surah.toString()] ?? const {};
+  }
+
+  /// The footnotes of one ayah in one translation. The numbers are stripped
+  /// from the reading text, so this is how the reader still reaches them.
+  static Future<List<Footnote>> footnotesOf(String key, int surah, int ayah) async {
+    try {
+      if (!_notes.containsKey(key)) {
+        final bytes = await rootBundle.load('$_dir/$key.notes.json.gz');
+        final str = utf8.decode(GZipCodec().decode(bytes.buffer.asUint8List()));
+        final map = jsonDecode(str) as Map<String, dynamic>;
+        _notes[key] = map.map((s, v) => MapEntry(
+              s,
+              (v as Map<String, dynamic>).map((a, list) => MapEntry(
+                    a,
+                    (list as List)
+                        .map((e) => Footnote((e as List)[0] as int, e[1] as String))
+                        .toList(),
+                  )),
+            ));
+      }
+      return _notes[key]![surah.toString()]?[ayah.toString()] ?? const [];
+    } catch (_) {
+      return const [];
+    }
   }
 }
 

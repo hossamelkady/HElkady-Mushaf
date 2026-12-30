@@ -87,3 +87,30 @@ debug key, which is only good for testing. R8 shrinking is on for release; the
 rules live in `android/app/proguard-rules.pro`.
 
 Privacy policy: [PRIVACY.md](PRIVACY.md).
+
+## Building
+
+The QuranEnc translations and the HadeethEnc library are **not** stored in this
+repository: they are fetched at build time so every build carries the latest
+published corrections. Run once before building (needs network):
+
+```sh
+python3 tool/fetch_content.py
+```
+
+It writes `assets/data/translations/*.json.gz` (with a `.notes.json.gz` beside
+each one for the footnotes) and `assets/data/hadiths.json.gz`, all ignored by
+git. **Update policy:** the script reads the current version of every edition
+from the QuranEnc list endpoint and the HadeethEnc archive's `Last-Modified`,
+and re-downloads an edition whenever it differs from the version recorded in
+`assets/data/translations/index.json`. The app shows each translation's pinned
+version on the sources screen, so a rebuild is enough to pick up corrections.
+
+Then:
+
+```sh
+flutter pub get
+flutter build apk --release --target-platform android-arm64
+```
+
+QuranEnc is supervised by جمعية الدعوة بالربوة and جمعية خدمة المحتوى الإسلامي باللغات.
