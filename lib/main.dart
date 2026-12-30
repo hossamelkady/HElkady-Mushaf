@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'content.dart';
 import 'data.dart';
+import 'reminders.dart';
+import 'khatma.dart';
+import 'ayah_of_day.dart';
 import 'hadiths_page.dart';
 import 'settings.dart';
 import 'surah_index_page.dart';
@@ -95,6 +99,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+const MethodChannel _appChannel = MethodChannel('ayat/app');
+
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
   bool _resumed = false;
@@ -102,6 +108,19 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    AyahOfDay.load();
+    Reminders.init(onTap: (payload) {
+      if (payload == 'wird' && mounted) _openWird();
+    });
+    _appChannel.setMethodCallHandler((call) async {
+      if (call.method == 'open' && mounted) {
+        _openFromWidget(call.arguments as String?);
+      }
+      return null;
+    });
+    _appChannel.invokeMethod<String>('pending').then((value) {
+      if (value != null && mounted) _openFromWidget(value);
+    }).catchError((_) => null);
     // Opens on the ayah the reader stopped at last time.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_resumed || !mounted) return;
@@ -116,6 +135,37 @@ class _HomePageState extends State<HomePage> {
               surahId: int.parse(parts[0]),
               initialAyah: int.parse(parts[1]))));
     });
+  }
+
+  /// Opens the ayah the home-screen widget was showing.
+  void _openFromWidget(String? value) {
+    if (value == null || value.isEmpty) return;
+    if (value == 'wird') {
+      _openWird();
+      return;
+    }
+    final parts = value.split(':');
+    if (parts.length != 3) return;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ReadingPage(
+            settings: widget.settings,
+            surahId: int.parse(parts[1]),
+            initialAyah: int.parse(parts[2]))));
+  }
+
+  /// Opens today's wird, or says how to turn the plan on.
+  void _openWird() {
+    final wird = computeWird(widget.settings);
+    if (wird == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('فعّل خطة الختمة من الإعدادات الأول عشان يبقى لك ورد يومي.')));
+      return;
+    }
+    final ayah = ayahAtPage(wird.currentPage);
+    if (ayah == null) return;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ReadingPage(
+            settings: widget.settings, surahId: ayah.s, initialAyah: ayah.a)));
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'audio.dart';
 import 'backup.dart';
+import 'reminders.dart';
 import 'content.dart';
 import 'settings.dart';
 import 'khatma.dart';
@@ -254,6 +255,62 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
+          Text('تذكير الورد', style: Theme.of(context).textTheme.titleMedium),
+          Text('إشعار واحد في اليوم يفتح ورد الختمة لما تضغط عليه.',
+              style: Theme.of(context).textTheme.bodySmall),
+          ValueListenableBuilder<bool>(
+            valueListenable: settings.wirdReminder,
+            builder: (context, on, _) => Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: on,
+                  title: const Text('تذكير يومي'),
+                  subtitle: ValueListenableBuilder<int>(
+                    valueListenable: settings.wirdHour,
+                    builder: (context, h, _) => ValueListenableBuilder<int>(
+                      valueListenable: settings.wirdMinute,
+                      builder: (context, m, __) => Text('الساعة ${_hh(h)}:${m.toString().padLeft(2, '0')}'),
+                    ),
+                  ),
+                  onChanged: (v) async {
+                    if (v) {
+                      final ok = await Reminders.requestPermission();
+                      if (!ok && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text('الإشعارات مقفولة للتطبيق ده من إعدادات الموبايل.')));
+                      }
+                      await settings.setWirdReminder(v);
+                      await Reminders.scheduleDaily(
+                          settings.wirdHour.value, settings.wirdMinute.value);
+                    } else {
+                      await settings.setWirdReminder(false);
+                      await Reminders.cancel();
+                    }
+                  },
+                ),
+                if (on)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.schedule),
+                      label: const Text('غيّر وقت التذكير'),
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(
+                              hour: settings.wirdHour.value, minute: settings.wirdMinute.value),
+                        );
+                        if (picked == null) return;
+                        await settings.setWirdTime(picked.hour, picked.minute);
+                        await Reminders.scheduleDaily(picked.hour, picked.minute);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 32),
           Text('المظهر', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           ValueListenableBuilder<String>(
@@ -383,7 +440,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SelectableText(
-            'آيات v2.0.0\n\n'
+            'آيات v2.1.0\n\n'
             'تطبيق مصحف إلكتروني برواية حفص، يعمل بدون إنترنت، بلا إعلانات وبلا جمع بيانات.\n'
             'التلاوة الصوتية تُبثّ عند الطلب من الإنترنت.',
             style: TextStyle(fontSize: 13, height: 1.8),

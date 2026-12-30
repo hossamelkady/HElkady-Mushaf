@@ -28,6 +28,9 @@ class Settings {
   final ValueNotifier<String> lastSearch = ValueNotifier('');
   final ValueNotifier<Map<String, String>> notes = ValueNotifier(<String, String>{});
   final ValueNotifier<bool> hifzMode = ValueNotifier(false);
+  final ValueNotifier<bool> wirdReminder = ValueNotifier(false);
+  final ValueNotifier<int> wirdHour = ValueNotifier(20);
+  final ValueNotifier<int> wirdMinute = ValueNotifier(0);
   late final SharedPreferences _prefs;
 
   static const tafsirNames = {
@@ -59,6 +62,9 @@ class Settings {
     audioSpeed.value = _prefs.getDouble('audioSpeed') ?? 1.0;
     lastSearch.value = _prefs.getString('lastSearch') ?? '';
     hifzMode.value = _prefs.getBool('hifzMode') ?? false;
+    wirdReminder.value = _prefs.getBool('wirdReminder') ?? false;
+    wirdHour.value = _prefs.getInt('wirdHour') ?? 20;
+    wirdMinute.value = _prefs.getInt('wirdMinute') ?? 0;
     final rawNotes = _prefs.getString('notes');
     if (rawNotes != null && rawNotes.isNotEmpty) {
       try {
@@ -220,6 +226,18 @@ class Settings {
     }
     notes.value = map;
     await _prefs.setString('notes', jsonEncode(map));
+  }
+
+  Future<void> setWirdReminder(bool v) async {
+    wirdReminder.value = v;
+    await _prefs.setBool('wirdReminder', v);
+  }
+
+  Future<void> setWirdTime(int hour, int minute) async {
+    wirdHour.value = hour;
+    wirdMinute.value = minute;
+    await _prefs.setInt('wirdHour', hour);
+    await _prefs.setInt('wirdMinute', minute);
   }
 
   Future<void> setHifzMode(bool v) async {
